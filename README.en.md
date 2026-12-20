@@ -71,6 +71,8 @@ scripts/package-linux.sh
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
+To regenerate desktop icons from `web/icon.svg`, install `librsvg2-bin` and run `scripts/icons.sh`.
+
 Use `rustfmt` and `clippy` for Rust. Prettier reads `.prettierrc.json`. To apply it, run `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs`. Desktop tests use Xvfb, a temporary D-Bus session, an isolated home and synthetic fixtures. Live tests are opt-in. Packaging checks the AppImage runtime and extracted binaries. GitHub Actions produces build artifacts without publishing releases.
 
 ## Transfers, privacy and removal

@@ -81,6 +81,8 @@ scripts/package-linux.sh
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
+更新图标时，安装 `librsvg2-bin` 后运行 `scripts/icons.sh`，从 `web/icon.svg` 生成桌面图标。
+
 Rust 使用 `rustfmt` 和 `clippy`。网页及测试使用 `.prettierrc.json` 固定格式，可用 `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs` 整理。桌面测试在临时 HOME、D-Bus 和 Xvfb 中运行，只加载 `tests/fixtures/` 合成数据。真实账号测试默认跳过。打包会校验 AppImage 运行时、比对解包后的二进制并生成 `dist/`。GitHub Actions 只构建和测试，不自动发布 Release。
 
 ## 传输与恢复
