@@ -10,7 +10,7 @@
 
 ![传输中心，使用合成数据](docs/screenshots/transfers.png)
 
-[文件列表](docs/screenshots/files.png) · [缩略图](docs/screenshots/grid.png) · [传输设置](docs/screenshots/settings.png) · [深色模式](docs/screenshots/dark.png) · [应用内声明](docs/screenshots/notice.png)
+[登录页](docs/screenshots/welcome.png) · [文件列表](docs/screenshots/files.png) · [缩略图](docs/screenshots/grid.png) · [传输设置](docs/screenshots/settings.png) · [深色模式](docs/screenshots/dark.png) · [应用内声明](docs/screenshots/notice.png)
 
 ## 使用
 

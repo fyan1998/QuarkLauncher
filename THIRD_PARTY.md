@@ -20,7 +20,7 @@ GTK, WebKitGTK, GLib, Ayatana AppIndicator, D-Bus, Secret Service, system OpenSS
 
 ## AppImage
 
-The AppImage appends its SquashFS payload to the upstream [type 2 runtime](https://github.com/AppImage/type2-runtime/releases/tag/continuous). Its checksum is pinned in `scripts/package-linux.sh`. The runtime's [license and component notices](packaging/licenses/AppImage-runtime.txt) are copied into the AppImage. The build refuses a runtime with a different digest. Review upstream changes before replacing the pinned digest.
+The AppImage appends its SquashFS payload to the upstream [type 2 runtime](https://github.com/AppImage/type2-runtime/releases/tag/continuous). Its checksum is pinned in `scripts/package-linux.sh`. The runtime's [license and component notices](packaging/licenses/AppImage-runtime.txt) are included in the packaged documentation. The build refuses a runtime with a different digest. Review upstream changes before replacing the pinned digest.
 
 ## External services
 

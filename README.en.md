@@ -10,7 +10,7 @@ An independent Tauri 2 and Rust desktop tool for Quark Drive on Ubuntu, with a W
 
 ![English file browser in dark mode with sample data](docs/screenshots/dark.png)
 
-[Files](docs/screenshots/files.png) · [Grid](docs/screenshots/grid.png) · [Transfers](docs/screenshots/transfers.png) · [Settings](docs/screenshots/settings.png) · [Usage notice](docs/screenshots/notice.png)
+[Sign-in screen](docs/screenshots/welcome.png) · [Files](docs/screenshots/files.png) · [Grid](docs/screenshots/grid.png) · [Transfers](docs/screenshots/transfers.png) · [Settings](docs/screenshots/settings.png) · [Usage notice](docs/screenshots/notice.png)
 
 ## Getting started
 
