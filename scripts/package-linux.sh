@@ -5,8 +5,10 @@ umask 022
 cd "$(dirname "$0")/.."
 test "$(uname -m)" = x86_64 || { echo 'Linux x86_64 required.' >&2; exit 1; }
 version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' src-tauri/Cargo.toml | head -1)
-cargo build --manifest-path src-tauri/Cargo.toml --locked --release
+flags="$(node scripts/package-paths.mjs flags)"
+CARGO_ENCODED_RUSTFLAGS="$flags" cargo build --manifest-path src-tauri/Cargo.toml --locked --release
 bin="${CARGO_TARGET_DIR:-src-tauri/target}/release/quarklauncher"
+node scripts/package-paths.mjs check "$bin"
 test "$("$bin" --version)" = "QuarkLauncher $version"
 out="${QUARKLAUNCHER_DIST:-$PWD/dist}"
 mkdir -p "$out"
@@ -53,7 +55,7 @@ Description: QuarkLauncher - third-party Quark Drive client for Ubuntu
 EOF
 deb="quarklauncher_${version}_amd64.deb"
 app="QuarkLauncher-${version}-x86_64.AppImage"
-dpkg-deb --root-owner-group --build "$root" "$out/$deb"
+dpkg-deb --root-owner-group --build "$root" "$stage/$deb"
 mkdir "$stage/AppDir"
 mv "$root/usr" "$stage/AppDir/usr"
 cp "$entry" "$stage/AppDir/"
@@ -71,14 +73,16 @@ echo "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  $runtime
 mksquashfs "$stage/AppDir" "$stage/image" -root-mode 0755 -noappend -all-root -processors 3 -no-progress -quiet -comp zstd -Xcompression-level 15
 cat "$runtime" "$stage/image" > "$stage/$app"
 chmod 755 "$stage/$app"
-mv -f "$stage/$app" "$out/$app"
-dpkg-deb -x "$out/$deb" "$stage/unpacked"
+dpkg-deb -x "$stage/$deb" "$stage/unpacked"
 cmp "$bin" "$stage/unpacked/usr/bin/quarklauncher"
+unsquashfs -offset "$(stat -c %s "$runtime")" -cat "$stage/$app" usr/bin/quarklauncher > "$stage/app-bin"
+cmp "$bin" "$stage/app-bin"
 cmp DISCLAIMER.md "$stage/unpacked/usr/share/doc/quarklauncher/DISCLAIMER.md"
 cmp DISCLAIMER.en.md "$stage/unpacked/usr/share/doc/quarklauncher/DISCLAIMER.en.md"
 gzip -t "$stage/unpacked/usr/share/doc/quarklauncher/dependencies.txt.gz"
-test "$("$out/$app" --appimage-extract-and-run --version)" = "QuarkLauncher $version"
-"$out/$app" --appimage-extract-and-run --notice > "$stage/notice"
+test "$("$stage/$app" --appimage-extract-and-run --version)" = "QuarkLauncher $version"
+"$stage/$app" --appimage-extract-and-run --notice > "$stage/notice"
 cmp "$stage/notice" DISCLAIMER.md
-(cd "$out" && sha256sum "$deb" "$app" > SHA256SUMS && sha256sum -c SHA256SUMS)
+(cd "$stage" && sha256sum "$deb" "$app" > SHA256SUMS && sha256sum -c SHA256SUMS)
+mv -f "$stage/$deb" "$stage/$app" "$stage/SHA256SUMS" "$out/"
 printf 'Linux artifacts in %s\n' "$out"

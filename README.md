@@ -74,7 +74,7 @@ cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
 cargo test --locked --manifest-path src-tauri/Cargo.toml
-node tests/model.test.js
+node --test tests/*.test.js
 npx --yes prettier@3.6.2 --check web tests scripts/*.mjs
 scripts/test-desktop.sh target/previews
 scripts/package-linux.sh
@@ -83,7 +83,11 @@ scripts/package-linux.sh
 
 更新图标时，安装 `librsvg2-bin` 后运行 `scripts/icons.sh`，从 `web/icon.svg` 生成桌面图标。
 
-Rust 使用 `rustfmt` 和 `clippy`。网页及测试使用 `.prettierrc.json` 固定格式，可用 `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs` 整理。桌面测试在临时 HOME、D-Bus 和 Xvfb 中运行，只加载 `tests/fixtures/` 合成数据。真实账号测试默认跳过。打包会校验 AppImage 运行时、比对解包后的二进制并生成 `dist/`。GitHub Actions 只构建和测试，不自动发布 Release。
+Rust 使用 `rustfmt` 和 `clippy`。网页及测试使用 `.prettierrc.json` 固定格式，可用 `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs` 整理。桌面测试在临时 HOME、D-Bus 和 Xvfb 中运行，只加载 `tests/fixtures/` 合成数据。真实账号测试默认跳过。
+
+`scripts/package-linux.sh` 会重映射编译路径。如果程序仍含本机主目录、源码目录或已配置的工具链与构建目录，脚本会中止。使用自定义 SDK 时，请检查 `pkg-config --variable=libdir x11` 是否指向目标系统的库目录。脚本校验 AppImage 运行时，并逐字节比对两种安装包中的程序后，才将安装包和 `SHA256SUMS` 写入 `dist/`。请只分发本次清单列出的文件。
+
+GitHub Actions 在推送至 `main` 和拉取请求中构建并验证安装包。只有在私有仓库的 `main` 分支手动运行工作流时才上传安装包，保留 14 天。工作流不会创建 Release。
 
 ## 传输与恢复
 

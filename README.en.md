@@ -64,7 +64,7 @@ For uploads and compatibility link resolution, `./install.sh --with-kuake` optio
 cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
 cargo test --locked --manifest-path src-tauri/Cargo.toml
-node tests/model.test.js
+node --test tests/*.test.js
 npx --yes prettier@3.6.2 --check web tests scripts/*.mjs
 scripts/test-desktop.sh target/previews
 scripts/package-linux.sh
@@ -73,7 +73,11 @@ scripts/package-linux.sh
 
 To regenerate desktop icons from `web/icon.svg`, install `librsvg2-bin` and run `scripts/icons.sh`.
 
-Use `rustfmt` and `clippy` for Rust. Prettier reads `.prettierrc.json`. To apply it, run `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs`. Desktop tests use Xvfb, a temporary D-Bus session, an isolated home and synthetic fixtures. Live tests are opt-in. Packaging checks the AppImage runtime and extracted binaries. GitHub Actions produces build artifacts without publishing releases.
+Use `rustfmt` and `clippy` for Rust. Prettier reads `.prettierrc.json`. To apply it, run `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs`. Desktop tests use Xvfb, a temporary D-Bus session, an isolated home and synthetic fixtures. Live tests are opt-in.
+
+`scripts/package-linux.sh` remaps compiler paths and stops if the executable still contains the local home, source or configured toolchain and build directories. For custom SDKs, check that `pkg-config --variable=libdir x11` points to the target system library directory. The script verifies the AppImage runtime and compares both packaged executables byte for byte before placing the installers and `SHA256SUMS` in `dist/`. Only distribute files listed in the current manifest.
+
+GitHub Actions builds and verifies installers on pushes to `main` and pull requests. Only manual runs on `main` in a private repository upload installers, with a 14-day retention period. The workflow does not create releases.
 
 ## Transfers, privacy and removal
 
