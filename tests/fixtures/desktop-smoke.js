@@ -1,0 +1,36 @@
+(async () => {
+ const call=(cmd,args={})=>window.__TAURI__.core.invoke('rpc',{cmd,args});
+ const $=s=>document.querySelector(s);
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const check=(v,label)=>{if(!v)throw Error(label)};
+ const click=s=>{const el=$(s);check(el,'missing '+s);el.click()};
+ const screen=async id=>{await wait(240);await call('screen',{id})};
+ const ready=async s=>{for(let n=0;n<80&&!$(s);n++)await wait(50);check($(s),'timeout '+s)};
+ try{
+  await ready('.file-row');await screen('files');
+  click('.file-row .select-btn');check($('#file-actions.selected'),'selection');
+  click('[data-act=delete]');check($('#dialog[open] .danger'),'delete requires confirmation');click('#dialog [data-act=dismiss]');
+  click('[data-act=unselect]');click('[data-act=view-grid]');await ready('.tile');await screen('grid');
+  click('[data-act=view-list]');click('.file-row .item-name');await ready('.trail h1');await ready('.file-row');
+  click('#back');await ready('.file-row');
+  $('#search').value='Photo';$('#search').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  await ready('.file-row[data-key="row-1200"]');
+  check(document.querySelectorAll('.file-row').length<50,'virtualized list');
+  $('#viewport').scrollTop=1e6;await wait(180);check($('.file-row[data-key="row-1"]'),'last row reachable');
+  click('[data-page=transfers]');await ready('.job.running');await screen('transfers');
+  click('[data-act=uploads]');check($('.job.paused'),'uploads tab');
+  click('[data-act=downloads]');click('[data-act=tab][data-tab=done]');check($('.job.done'),'completed filter');
+  click('[data-page=shares]');await ready('.share-buttons');click('[data-page=trash]');await ready('[data-key=trash1]');
+  click('[data-page=settings]');click('[data-tab=downloads]');await screen('settings');
+  click('[name=mode][value=limited]');check(!$('[name=speedLimit]').disabled,'speed settings');
+  click('[data-tab=general]');$('[name=theme]').value='dark';$('[name=lang]').value='en';click('[data-act=save-settings]');
+  await wait(180);check(document.documentElement.lang==='en','English');
+  click('[data-page=all]');await ready('.file-row');await screen('dark');
+  await call('resize',{width:890});await screen('narrow');
+  click('[data-page=transfers]');await ready('.job');await screen('narrow-transfers');
+  await call('report',{ok:true,message:'passed'});
+ }catch(error){
+  try{await screen('failure')}catch{}
+  await call('report',{ok:false,message:String(error)+' '+document.body.innerText.slice(0,230)});
+ }
+})();

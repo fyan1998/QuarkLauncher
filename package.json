@@ -1,0 +1,11 @@
+{
+  "name": "i-kuake",
+  "version": "1.0.0",
+  "description": "Independent Quark Drive desktop client",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

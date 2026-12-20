@@ -29,6 +29,8 @@ fn main() {
         }))
         .manage(state)
         .setup(|app| {
+            #[cfg(feature = "test-ui")]
+            demo::start(app.handle());
             native::update_tray(app.handle());
             if !std::env::args().any(|v| v == "--background")
                 || app.tray_by_id("main-tray").is_none()
