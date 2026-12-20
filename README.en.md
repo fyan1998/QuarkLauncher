@@ -26,12 +26,12 @@ Target platform is Ubuntu 24.04 or newer compatible x86_64 desktops, with glibc 
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./quarklauncher_1.0.0_amd64.deb
+sudo apt install ./quarklauncher_1.0.1_amd64.deb
 quarklauncher --notice en
 quarklauncher
 ```
 
-The alternative AppImage needs the host GUI and media libraries. Run `chmod +x QuarkLauncher-1.0.0-x86_64.AppImage` and launch it. If FUSE is unavailable, use `--appimage-extract-and-run`.
+The alternative AppImage needs the host GUI and media libraries. Run `chmod +x QuarkLauncher-1.0.1-x86_64.AppImage` and launch it. If FUSE is unavailable, use `--appimage-extract-and-run`.
 
 ## Build from source
 

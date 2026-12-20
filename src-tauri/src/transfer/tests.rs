@@ -196,6 +196,27 @@ async fn cancellation_keeps_durable_progress_and_does_not_publish() {
     assert_eq!(rig.r.db.pieces(&rig.j.id).unwrap().get(&0), Some(&8192));
     assert!(!rig.j.path().exists())
 }
+#[test]
+fn queue_uses_sqlite_with_the_wal_page_size_fix() {
+    // RUSTSEC-2026-0459. Check the linked library, including bundled builds.
+    assert!(
+        rusqlite::version_number() >= 3_054_000,
+        "SQLite {} predates the WAL fix",
+        rusqlite::version()
+    );
+}
+
+#[test]
+fn unrepresentable_checkpoint_rolls_back_the_entire_batch() {
+    let rig = Rig::new("ok");
+    let db = &rig.r.db;
+    let id = &rig.j.id;
+    db.checkpoint(id, &[(0, 811)]).unwrap();
+    assert!(db.checkpoint(id, &[(0, 8192), (1, u64::MAX)]).is_err());
+    assert_eq!(db.pieces(id).unwrap(), [(0, 811)].into());
+    assert_eq!(db.load().unwrap()[0].got, 811);
+}
+
 #[tokio::test]
 async fn restart_uses_sqlite_offsets_not_sparse_file_length() {
     use std::os::unix::fs::FileExt;

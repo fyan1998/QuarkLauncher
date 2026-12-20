@@ -1,6 +1,6 @@
 {
   "name": "quarklauncher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "QuarkLauncher · A Third-Party Quark Drive Client for Ubuntu",
   "license": "MIT",
   "private": true,

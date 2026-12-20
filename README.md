@@ -33,12 +33,12 @@
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./quarklauncher_1.0.0_amd64.deb
+sudo apt install ./quarklauncher_1.0.1_amd64.deb
 quarklauncher --notice
 quarklauncher
 ```
 
-也可以执行 `chmod +x QuarkLauncher-1.0.0-x86_64.AppImage` 后启动该文件。AppImage 依赖本机的图形与媒体运行库，详见[构建说明](PLAN.md)。无法挂载 FUSE 时，可加 `--appimage-extract-and-run`。请勿使用 root 身份运行应用。
+也可以执行 `chmod +x QuarkLauncher-1.0.1-x86_64.AppImage` 后启动该文件。AppImage 依赖本机的图形与媒体运行库，详见[构建说明](PLAN.md)。无法挂载 FUSE 时，可加 `--appimage-extract-and-run`。请勿使用 root 身份运行应用。
 
 ## 从源码运行
 
