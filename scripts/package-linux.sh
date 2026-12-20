@@ -1,0 +1,81 @@
+#!/bin/sh
+# Linux amd64 release with a pinned AppImage runtime and host WebKitGTK.
+set -eu
+umask 022
+cd "$(dirname "$0")/.."
+test "$(uname -m)" = x86_64 || { echo 'Linux x86_64 required.' >&2; exit 1; }
+version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' src-tauri/Cargo.toml | head -1)
+cargo build --manifest-path src-tauri/Cargo.toml --locked --release
+bin="${CARGO_TARGET_DIR:-src-tauri/target}/release/i-kuake"
+test "$("$bin" --version)" = "i-kuake $version"
+out="${I_KUAKE_DIST:-$PWD/dist}"
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"
+stage="$(mktemp -d)"
+trap 'rm -rf -- "$stage"' EXIT
+root="$stage/package"
+doc="$root/usr/share/doc/i-kuake"
+mkdir -p "$doc" "$root/DEBIAN"
+install -Dm755 "$bin" "$root/usr/bin/i-kuake"
+entry=packaging/io.github.i-kuake.desktop
+desktop-file-validate "$entry"
+install -Dm644 "$entry" "$root/usr/share/applications/io.github.i-kuake.desktop"
+for size in 32 128 256; do
+    icon="src-tauri/icons/${size}x${size}.png"
+    if [ "$size" = 256 ]; then icon=src-tauri/icons/icon.png; fi
+    install -Dm644 "$icon" "$root/usr/share/icons/hicolor/${size}x${size}/apps/io.github.i-kuake.png"
+done
+install -m 644 LICENSE "$doc/copyright"
+install -m 644 LICENSE PLAN.md "$doc/"
+install -m 644 DISCLAIMER.md DISCLAIMER.en.md THIRD_PARTY.md README.md README.en.md "$doc/"
+cargo metadata --manifest-path src-tauri/Cargo.toml --locked --offline --filter-platform x86_64-unknown-linux-gnu --format-version 1 > "$stage/metadata"
+cargo tree --manifest-path src-tauri/Cargo.toml --locked --offline --edges normal --prefix none --format '{p}' > "$stage/graph"
+node scripts/notices.mjs "$stage/metadata" "$stage/graph" "$doc/dependencies.txt"
+gzip -9n "$doc/dependencies.txt"
+cat > "$root/DEBIAN/control" <<EOF
+Package: i-kuake
+Version: $version
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: i-kuake contributors <90387462+fyan1998@users.noreply.github.com>
+Homepage: https://github.com/fyan1998/i-kuake
+Installed-Size: $(du -sk "$root/usr" | cut -f1)
+Depends: libc6 (>= 2.39), libssl3t64 | libssl3, libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0, libayatana-appindicator3-1, libsecret-1-0, libnotify-bin, xdg-utils
+Recommends: gnome-keyring, gstreamer1.0-plugins-good, gstreamer1.0-libav
+Description: Unofficial Quark Drive desktop client for Ubuntu
+ Free Tauri 2 alternative when no compatible official Ubuntu client is available.
+ Review /usr/share/doc/i-kuake/DISCLAIMER.md before using the service.
+EOF
+deb="i-kuake_${version}_amd64.deb"
+app="i-kuake-${version}-x86_64.AppImage"
+dpkg-deb --root-owner-group --build "$root" "$out/$deb"
+mkdir "$stage/AppDir"
+mv "$root/usr" "$stage/AppDir/usr"
+cp "$entry" "$stage/AppDir/"
+cp src-tauri/icons/icon.png "$stage/AppDir/io.github.i-kuake.png"
+cp packaging/licenses/AppImage-runtime.txt "$stage/AppDir/usr/share/doc/i-kuake/"
+ln -s io.github.i-kuake.png "$stage/AppDir/.DirIcon"
+ln -s usr/bin/i-kuake "$stage/AppDir/AppRun"
+runtime="${APPIMAGE_RUNTIME:-$stage/runtime-x86_64}"
+if [ ! -f "$runtime" ]; then
+    curl --retry 3 --proto '=https' --proto-redir '=https' -fLsS \
+      https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 \
+      -o "$stage/runtime-x86_64"
+    runtime="$stage/runtime-x86_64"
+fi
+echo "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  $runtime" | sha256sum -c -
+mksquashfs "$stage/AppDir" "$stage/image" -root-mode 0755 -noappend -all-root -processors 3 -no-progress -quiet -comp zstd -Xcompression-level 15
+cat "$runtime" "$stage/image" > "$stage/$app"
+chmod 755 "$stage/$app"
+mv -f "$stage/$app" "$out/$app"
+dpkg-deb -x "$out/$deb" "$stage/unpacked"
+cmp "$bin" "$stage/unpacked/usr/bin/i-kuake"
+cmp DISCLAIMER.md "$stage/unpacked/usr/share/doc/i-kuake/DISCLAIMER.md"
+cmp DISCLAIMER.en.md "$stage/unpacked/usr/share/doc/i-kuake/DISCLAIMER.en.md"
+gzip -t "$stage/unpacked/usr/share/doc/i-kuake/dependencies.txt.gz"
+test "$("$out/$app" --appimage-extract-and-run --version)" = "i-kuake $version"
+"$out/$app" --appimage-extract-and-run --notice > "$stage/notice"
+cmp "$stage/notice" DISCLAIMER.md
+(cd "$out" && sha256sum "$deb" "$app" > SHA256SUMS && sha256sum -c SHA256SUMS)
+printf 'Linux artifacts in %s\n' "$out"

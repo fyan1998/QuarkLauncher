@@ -5,7 +5,7 @@ description = "i-kuake · Independent Quark Drive desktop client"
 authors = ["i-kuake contributors"]
 license = "MIT"
 edition = "2021"
-rust-version = "1.88"
+rust-version = "1.93"
 publish = false
 
 [build-dependencies]
@@ -30,7 +30,6 @@ semver = "1"
 libc = "0.2"
 dirs = "6"
 fs2 = "0.4"
-serde_urlencoded = "0.7"
 gtk = "0.18"
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 image = { version = "0.25", default-features = false, features = ["png","jpeg","webp","gif"] }

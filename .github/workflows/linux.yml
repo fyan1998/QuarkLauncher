@@ -1,0 +1,73 @@
+name: Linux desktop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Ubuntu 24.04 · x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CARGO_BUILD_JOBS: 3
+      CARGO_TERM_COLOR: always
+      RUST_TOOLCHAIN: 1.93.1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install Linux development libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev \
+            libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
+            libsecret-1-dev libnotify-bin xdg-utils fonts-noto-cjk \
+            xvfb xauth dbus-x11 dpkg-dev desktop-file-utils squashfs-tools
+      - name: Select Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt,clippy --no-self-update
+          rustup override set "$RUST_TOOLCHAIN"
+          cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknown-linux-gnu
+      - name: Check UI and model
+        run: |
+          npm run check
+          npm test
+      - name: Check Rust and run offline unit tests
+        run: |
+          cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+          cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Exercise the desktop with a synthetic account
+        run: scripts/test-desktop.sh
+      - name: Build and verify the Linux packages
+        run: |
+          scripts/package-linux.sh
+          install_root="$RUNNER_TEMP/user install"
+          I_KUAKE_PREFIX="$install_root" ./install.sh --binary "$PWD/src-tauri/target/release/i-kuake"
+          desktop-file-validate "$install_root/share/applications/io.github.i-kuake.desktop"
+          "$install_root/bin/i-kuake" --notice en | cmp - DISCLAIMER.en.md
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: i-kuake-linux-amd64
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
