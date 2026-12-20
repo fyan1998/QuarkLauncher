@@ -135,6 +135,7 @@ pub struct Quark {
     secret: Arc<String>,
     http: Client,
     pub known: Arc<RwLock<HashMap<String, Item>>>,
+    thumbnails: Arc<RwLock<HashMap<String, Url>>>,
 }
 fn validate_response(v: &Value) -> Result<()> {
     let code = txt(v, "code");
@@ -182,6 +183,7 @@ impl Quark {
                 .build()
                 .map_err(|_| "network")?,
             known: Default::default(),
+            thumbnails: Default::default(),
         })
     }
     fn header(&self) -> HeaderValue {
@@ -296,6 +298,70 @@ impl Quark {
             ..Default::default()
         })
     }
+    fn keep_thumbnails(&self, files: &[Value]) {
+        let mut known = self.thumbnails.write();
+        for file in files {
+            let fid = txt(file, "fid");
+            if fid.is_empty() {
+                continue;
+            }
+            for field in [
+                "thumbnail",
+                "thumbnail_url",
+                "thumbnail_middle",
+                "thumbnail_big",
+            ] {
+                if let Some(raw) = file[field].as_str() {
+                    if let Ok(link) = Url::parse(raw) {
+                        if link.scheme() == "https"
+                            && link.port_or_known_default() == Some(443)
+                            && link.username().is_empty()
+                            && link.password().is_none()
+                            && link.host_str().is_some_and(|v| {
+                                v.ends_with(".quark.cn") || v.ends_with(".alicdn.com")
+                            })
+                        {
+                            known.insert(fid, link);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    pub async fn thumbnail(&self, fid: &str) -> Result<Vec<u8>> {
+        let link = self
+            .thumbnails
+            .read()
+            .get(fid)
+            .cloned()
+            .ok_or("preview-type")?;
+        let mut r = self
+            .http
+            .get(link)
+            .header("Referer", "https://pan.quark.cn/")
+            .timeout(Duration::from_secs(10))
+            .send()
+            .await
+            .map_err(|_| "network")?;
+        if !r.status().is_success()
+            || !r
+                .headers()
+                .get("content-type")
+                .and_then(|s| s.to_str().ok())
+                .is_some_and(|v| v.starts_with("image/"))
+        {
+            return Err("preview-type".into());
+        }
+        let mut out = Vec::new();
+        while let Some(bytes) = r.chunk().await.map_err(|_| "network")? {
+            if out.len() + bytes.len() > MIB as usize {
+                return Err("preview-size".into());
+            }
+            out.extend_from_slice(&bytes);
+        }
+        Ok(out)
+    }
     pub fn item(&self, fid: &str) -> Result<Item> {
         self.known
             .read()
@@ -374,6 +440,7 @@ impl Quark {
                 ],
             )
             .await?;
+        self.keep_thumbnails(&data);
         let mut entries = Vec::new();
         for v in data {
             let mut i = parse_item(&v)?;
@@ -402,6 +469,7 @@ impl Quark {
                 ],
             )
             .await?;
+        self.keep_thumbnails(&data);
         let entries = data.iter().map(parse_item).collect::<Result<Vec<_>>>()?;
         self.remember(&entries);
         Ok(entries)
