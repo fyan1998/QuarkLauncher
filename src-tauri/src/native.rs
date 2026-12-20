@@ -170,6 +170,15 @@ pub fn open(path: &Path) -> Result<()> {
     launch(cmd);
     Ok(())
 }
+pub fn open_reference(terms: bool) {
+    let mut cmd = std::process::Command::new("/usr/bin/xdg-open");
+    cmd.arg(if terms {
+        crate::notice::TERMS
+    } else {
+        crate::notice::OFFICIAL
+    });
+    launch(cmd)
+}
 pub fn github(releases: bool) {
     let mut cmd = std::process::Command::new("/usr/bin/xdg-open");
     cmd.arg(format!(

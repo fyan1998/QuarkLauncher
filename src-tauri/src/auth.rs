@@ -96,7 +96,7 @@ pub async fn verify(raw: String, source: &str) -> Result<Verified> {
     let mut profile = q.profile().await?;
     profile.source = source.into();
     profile.saved = matches!(source, "keyring" | "cli");
-    if matches!(source, "web" | "migration") {
+    if source == "web" {
         let key = profile.id.clone();
         profile.saved = tokio::task::spawn_blocking(move || {
             keychain(&key).is_ok_and(|v| v.set_password(&raw).is_ok())
@@ -110,18 +110,12 @@ pub async fn verify(raw: String, source: &str) -> Result<Verified> {
 pub async fn load(
     which: &str,
     accounts: &Accounts,
-    paths: &Paths,
     sessions: &HashMap<String, Arc<Quark>>,
 ) -> Result<Verified> {
     let id = match which {
         "cli" => return verify(external(&cli_file()?)?, "cli").await,
         "startup" if accounts.signed_out => return Err("login".into()),
-        "startup" if accounts.selected.is_none() => {
-            if let Ok(raw) = external(&paths.legacy.join("session.json")) {
-                return verify(raw, "migration").await;
-            }
-            return verify(external(&cli_file()?)?, "cli").await;
-        }
+        // Fresh installs only read a session after the user chooses its source.
         "startup" => accounts.selected.as_deref().ok_or("login")?,
         x => x,
     };
@@ -263,6 +257,11 @@ mod tests {
         ] {
             assert!(!login_site(&Url::parse(u).unwrap()))
         }
+    }
+    #[tokio::test]
+    async fn first_launch_waits_for_an_explicit_choice() {
+        let result = load("startup", &Accounts::default(), &HashMap::new()).await;
+        assert!(matches!(result, Err(e) if e == "login"));
     }
     #[test]
     fn logout_prevents_silent_reimport() {

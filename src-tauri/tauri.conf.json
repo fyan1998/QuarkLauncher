@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "i-kuake · 夸克网盘",
+        "title": "i-kuake · 非官方夸克网盘客户端",
         "width": 1220,
         "height": 805,
         "minWidth": 890,
@@ -45,7 +45,8 @@
           "libayatana-appindicator3-1",
           "libsecret-1-0",
           "libnotify-bin",
-          "libxdo3"
+          "xdg-utils",
+          "libssl3t64 | libssl3"
         ]
       }
     }

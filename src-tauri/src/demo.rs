@@ -60,7 +60,14 @@ pub async fn handle(w: &WebviewWindow, cmd: &str, args: &Value) -> Result<Value>
         serde_json::from_str(include_str!("../../tests/fixtures/demo.json")).unwrap();
     let key = args["id"].as_str().unwrap_or_default();
     match cmd {
-        "boot" | "connect" => Ok(profile()),
+        "boot" => {
+            let mut fresh = profile();
+            fresh["active"] = Value::Null;
+            fresh["profiles"] = json!([]);
+            Ok(fresh)
+        }
+        "connect" if key == "startup" => Err("login".into()),
+        "connect" if key == "cli" => Ok(profile()),
         "settings" => {
             *settings().lock() =
                 serde_json::from_value(args["settings"].clone()).map_err(|_| "data")?;

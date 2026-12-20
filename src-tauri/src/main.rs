@@ -9,10 +9,41 @@ mod desktop;
 mod live;
 mod media;
 mod native;
+mod notice;
 mod transfer;
 
 use tauri::{DragDropEvent, Manager, WindowEvent};
 fn main() {
+    match std::env::args().nth(1).as_deref() {
+        Some("-V" | "--version") => {
+            println!("i-kuake {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Some("--notice") => {
+            print!(
+                "{}",
+                notice::text(&std::env::args().nth(2).unwrap_or_default())
+            );
+            return;
+        }
+        Some("--help" | "-h") => {
+            println!(
+                "i-kuake {}\n\
+                Independent, free Ubuntu alternative for Quark Drive.\n\
+                Review the notice and confirm platform permissions before use.\n\n\
+                i-kuake [--background | --use-kuake]\n\
+                i-kuake --inspect-cli | --import-cli | --run-queue\n\
+                i-kuake --notice [en] | --version | --help\n\n\
+                --use-kuake    Use the local kuake CLI session for this launch\n\
+                --inspect-cli  Verify legacy jobs against the drive, without adding them\n\
+                --import-cli   Import inactive CLI jobs and start the queue\n\
+                --run-queue    Resume jobs for the previously selected account",
+                env!("CARGO_PKG_VERSION")
+            );
+            return;
+        }
+        _ => {}
+    }
     if transfer::batch::invoke() {
         return;
     }

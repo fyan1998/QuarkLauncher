@@ -7,6 +7,13 @@
  const screen=async id=>{await wait(240);await call('screen',{id})};
  const ready=async s=>{for(let n=0;n<80&&!$(s);n++)await wait(50);check($(s),'timeout '+s)};
  try{
+  await ready('.welcome [data-act=notice]');await screen('welcome');
+  click('.welcome [data-act=notice]');await ready('#dialog[open].usage-notice article');
+  const notice=$('.usage-notice article');
+  check(['无偿','Ubuntu','书面许可','MIT','依法不得'].every(s=>notice.textContent.includes(s)),'Chinese usage notice');
+  check($('.usage-notice [data-act=terms]')&&$('.usage-notice [data-act=official]'),'official references');
+  check(notice.scrollWidth<=notice.clientWidth,'notice wraps');await screen('notice');
+  click('#dialog [data-act=dismiss]');click('.welcome [data-act=connect]');
   await ready('.file-row');await screen('files');
   click('.file-row .select-btn');check($('#file-actions.selected'),'selection');
   click('[data-act=delete]');check($('#dialog[open] .danger'),'delete requires confirmation');click('#dialog [data-act=dismiss]');
@@ -25,7 +32,9 @@
   click('[name=mode][value=limited]');check(!$('[name=speedLimit]').disabled,'speed settings');
   click('[data-tab=general]');$('[name=theme]').value='dark';$('[name=lang]').value='en';click('[data-act=save-settings]');
   await wait(180);check(document.documentElement.lang==='en','English');
-  click('[data-page=all]');await ready('.file-row');await screen('dark');
+  click('[data-tab=account]');click('[data-act=notice]');await ready('#dialog[open].usage-notice article');
+  check($('.usage-notice article').textContent.includes('written permission'),'English usage notice');
+  click('#dialog [data-act=dismiss]');click('[data-page=all]');await ready('.file-row');await wait(3300);await screen('dark');
   await call('resize',{width:890});await screen('narrow');
   click('[data-page=transfers]');await ready('.job');await screen('narrow-transfers');
   await call('report',{ok:true,message:'passed'});

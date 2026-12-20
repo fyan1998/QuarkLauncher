@@ -5,13 +5,22 @@ const theme=matchMedia('(prefers-color-scheme: dark)');
 export function applyTheme(){
  document.documentElement.dataset.theme=ui.prefs.theme==='system'?(theme.matches?'dark':'light'):ui.prefs.theme;
  document.documentElement.lang=en()?'en':'zh-CN';
- document.title=t('i-kuake · 夸克网盘','i-kuake · Quark Drive');
+ document.title=t('i-kuake · 非官方夸克网盘客户端','i-kuake · Unofficial Quark Drive client');
 }
 theme.addEventListener('change',applyTheme);
 const title=(key,name,desc='')=>`<div class="setting-title">${icon(key,20)}<div><h2>${h(name)}</h2>${desc?`<p>${h(desc)}</p>`:''}</div></div>`;
 const group=(name,description,control)=>`<div class="setting-line"><div><b>${h(name)}</b>${description?`<p>${h(description)}</p>`:''}</div>${control}</div>`;
 const toggle=(key,name,help='')=>group(name,help,`<label class="toggle"><input type="checkbox" name="${key}" aria-label="${h(name)}" ${ui.prefs[key]?'checked':''}><i></i></label>`);
 const options=(key,list)=>`<select name="${key}" aria-label="${h(key)}">${list.map(([v,n])=>`<option value="${v}" ${ui.prefs[key]===v?'selected':''}>${h(n)}</option>`).join('')}</select>`;
+const noticeRow=()=>group(t('使用声明与风险提示','Notice and risks'),t('无偿提供，仅在缺少适用的官方 Ubuntu 客户端时作为替代。请先核对平台授权要求。','Free of charge, only when a suitable official Ubuntu client is unavailable. Check platform permissions.'),button('notice',t('阅读声明','Read notice'),'info','outline small'));
+export async function showNotice(){
+ const text=await call('notice',{lang:ui.prefs.lang});
+ const [heading,...parts]=text.split('\n---\n')[0].trim().split(/\n\n+/);
+ const body=parts.map(part=>part.startsWith('## ')?`<h3>${h(part.slice(3))}</h3>`:`<p>${h(part)}</p>`).join('');
+ const refs=button('terms',t('夸克网盘服务协议','Quark Drive terms'),'open','outline small')+
+    button('official',t('官方网页版','Official web app'),'open','ghost small');
+ modal(heading.replace(/^# /,''),`<article tabindex="0">${body}</article><div class="row">${refs}</div>`,{size:'usage-notice',focus:'article'});
+}
 function general(){
  return `<section class="settings-panel">${title('settings',t('外观与语言','Appearance & language'))}
  ${group(t('主题','Theme'),'',options('theme',[['system',t('跟随系统','System')],['light',t('浅色','Light')],['dark',t('深色','Dark')]]))}
@@ -21,7 +30,8 @@ function general(){
  ${toggle('autostart',t('登录系统后自动启动','Launch at login'),t('自动恢复上次未暂停的任务。','Resume jobs that were active at the last exit.'))}
  ${toggle('notify',t('传输完成时通知','Notify when transfers finish'),t('通知中仅显示数量，不显示文件名。','Notifications include counts only.'))}</section>
  <section class="settings-panel">${title('keyboard',t('快捷键','Keyboard'))}
- ${group(t('键盘操作','Keyboard shortcuts'),t('支持多选、快捷搜索和文件操作。','Navigate, search and manage files.'),button('shortcuts',t('查看快捷键','View shortcuts'),'keyboard','outline small'))}</section>`;
+ ${group(t('键盘操作','Keyboard shortcuts'),t('支持多选、快捷搜索和文件操作。','Navigate, search and manage files.'),button('shortcuts',t('查看快捷键','View shortcuts'),'keyboard','outline small'))}</section>
+ <section class="settings-panel">${noticeRow()}</section>`;
 }
 function downloads(){
  const modes=[['auto',t('智能','Adaptive'),t('动态调整并发','Tune at runtime')],['fast',t('极速','Fast'),t('优先吞吐量','High throughput')],['balanced',t('均衡','Balanced'),t('减少连接数','Fewer connections')],['limited',t('限速','Limited'),t('限制下载速度','Set a speed cap')],['manual',t('自定义','Manual'),t('手动指定参数','Choose settings')]];
@@ -66,7 +76,8 @@ function account(){
  ${accountCards()}</section>
  <section class="settings-panel">${title('globe',t('关于与更新','About & updates'))}
  ${group(`i-kuake v${ui.config.version}`,t('非官方夸克网盘客户端 · MIT 许可','Unofficial Quark Drive client · MIT'),button('repo','GitHub','open','outline small'))}
- ${group('kuake CLI',ui.config.cli?t('已检测到本机客户端，支持上传和兼容取链。','Available for uploads and link resolution.'):t('未安装，暂时无法上传文件。','Missing. Uploads require the CLI.'),`<span class="mini-label">${ui.config.cli?t('可用','Ready'):t('未安装','Missing')}</span>`)}
+ ${noticeRow()}
+ ${group('kuake CLI',ui.config.cli?t('上传或兼容取链时，会将当前会话交给本机 kuake 子进程。','Uploads and link resolution pass the session to the local kuake process.'):t('未安装，暂时无法上传文件。','Missing. Uploads require the CLI.'),`<span class="mini-label">${ui.config.cli?t('可用','Ready'):t('未安装','Missing')}</span>`)}
  ${toggle('updates',t('启动时检查新版本','Check for updates at launch'),t('通过已登录的 GitHub CLI 查询私有仓库的正式版本，不会自动安装。','Check published releases through your signed-in GitHub CLI. No automatic installation.'))}
  ${group(t('版本检查','Release status'),ui.config.repository,button('check-update',t('检查更新','Check now'),'refresh','outline small'))}
  <div id="update-result" hidden></div></section>`;

@@ -22,4 +22,4 @@ mkdir -m 700 "$XDG_RUNTIME_DIR"
 export WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11
 export NO_AT_BRIDGE=1 GSETTINGS_BACKEND=memory
 unset WAYLAND_DISPLAY GTK_THEME
-timeout 55s dbus-run-session -- xvfb-run -a -s "-screen 0 1440x960x24 -nolisten tcp" "$bin"
+timeout 55s xvfb-run -a -s "-screen 0 1440x960x24 -nolisten tcp" dbus-run-session -- "$bin"

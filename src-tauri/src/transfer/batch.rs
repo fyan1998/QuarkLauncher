@@ -56,7 +56,7 @@ async fn run(action: &str) -> Result<()> {
     } else {
         "cli"
     };
-    let v = auth::load(which, &accounts, &paths, &Default::default()).await?;
+    let v = auth::load(which, &accounts, &Default::default()).await?;
     let flag = signal(&paths, &v.client.account);
     let settings = Arc::new(RwLock::new(paths.settings()));
     let engine = Engine::connect(v.client, &paths, settings, |_, _| {}, false)?;

@@ -3,7 +3,7 @@ import { formatSize, ratio } from './model.js';
 import { isFilePage, chosen, chosenKeys, keyOf, resetFiles, loadFiles, selectKey, refreshSelection, contextOptions, fileAction } from './files.js';
 import * as dialogs from './dialogs.js';
 import { poll, renderTransfers, displayTransfers, updateBadge, transferAction } from './transfers.js';
-import { applyTheme, accountCards, displaySettings, saveSettings, shortcuts, chooseDestination, updateCheck } from './settings.js';
+import { applyTheme, accountCards, showNotice, displaySettings, saveSettings, shortcuts, chooseDestination, updateCheck } from './settings.js';
 
 let pendingLogin=false;
 const root=()=>({page:'all',parent:'0',search:''});
@@ -30,7 +30,7 @@ function chrome(){
  const logged=!!ui.config.active;
  $('#shell').classList.toggle('compact',ui.compact);
  $('#shell').classList.toggle('signed-out',!logged);
- $('#sidebar').innerHTML=`<div class="brand"><img src="icon.svg" alt="" width="37" height="37"><div><strong>i-kuake</strong><small>${t('夸克网盘 · 第三方','for Quark Drive')}</small></div></div>
+ $('#sidebar').innerHTML=`<div class="brand"><img src="icon.svg" alt="" width="37" height="37"><div><strong>i-kuake</strong><small>${t('夸克网盘 · 第三方','Unofficial client')}</small></div></div>
   <button id="new" data-act="new" title="${t('新建','New')}" ${!logged?'disabled':''}>${icon('add',19)}<span>${t('新建','New')}</span>${icon('down',16)}</button>
   <nav>
   <div class="nav-group">${t('我的网盘','My drive')}</div>
@@ -84,12 +84,14 @@ function historyMove(forward=false){
 function showWelcome(problem=''){
  ui.page='welcome';chrome();$('#main').className='welcome';
  $('#main').innerHTML=`<section><img src="icon.svg" width="64" height="64" alt=""><h1>${t('登录夸克网盘','Sign in to Quark Drive')}</h1>
- <p>${t('在夸克官方页面完成登录，验证成功后将自动回到 i-kuake。','Sign in on the official Quark page. You’ll return to i-kuake automatically.')}</p>
+ <p>${t('在夸克官方页面登录后，自动返回 i-kuake。','Sign in on the official Quark page. You’ll return to i-kuake automatically.')}</p>
  ${problem?`<p class="red">${h(problem)}</p>`:''}
  ${button('login',t('打开网页登录','Open web sign-in'),'globe','primary large')}
  ${ui.config.cliSession?button('connect',t('使用本机 kuake 会话','Use local kuake session'),'user','outline large',attr('id','cli')):''}
  ${ui.config.profiles.length?button('account',t('管理账号','Manage accounts'),'','ghost'):''}
- <small>${t('非官方客户端 · 会话优先保存在系统密钥环中','Independent client · Web sessions use your system keyring when available')}</small></section>`;
+ <div class="welcome-disclosure">
+ <small>${t('本工具由维护者无偿提供，仅在没有适用的官方 Ubuntu 客户端时供临时替代使用。登录前请确认已满足平台授权要求。','Free unofficial alternative only when no suitable Ubuntu client is available. Check platform permissions before connecting.')}</small>
+ <div class="row">${button('notice',t('使用声明与风险提示','Notice and risks'),'info','ghost small')}${button('official',t('使用官方网页版','Official web app'),'open','ghost small')}</div></div></section>`;
 }
 function signedIn(info,restore=false){
  ui.config=info;ui.prefs=info.settings;applyTheme();
@@ -182,6 +184,8 @@ async function handle(el){
  case 'save-settings':await saveSettings();break;
  case 'destination':await chooseDestination();break;
  case 'shortcuts':shortcuts();break;
+ case 'notice':await showNotice();break;
+ case 'terms':case 'official':await call(cmd);break;
  case 'repo':case 'releases':await call('github',{releases:cmd==='releases'});break;
  case 'check-update':await updateCheck(true);break;
  }

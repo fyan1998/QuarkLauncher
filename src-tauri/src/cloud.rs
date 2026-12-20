@@ -174,6 +174,11 @@ impl Quark {
             account: account_key(&raw),
             secret: Arc::new(raw),
             http: Client::builder()
+                .user_agent(concat!(
+                    "i-kuake/",
+                    env!("CARGO_PKG_VERSION"),
+                    " (Unofficial Ubuntu client)"
+                ))
                 .redirect(reqwest::redirect::Policy::none())
                 .no_proxy()
                 .https_only(true)

@@ -435,3 +435,16 @@ dialog.preview{width:min(850px,88vw)}
 }
 @media(prefers-reduced-motion:reduce){button,.toggle i:after{transition:none}}
 
+
+.welcome-disclosure {margin-top:6px;max-width:396px}
+.welcome-disclosure small {display:block;margin:0;line-height:1.75}
+.welcome-disclosure .row{justify-content:center;margin-top:7px}
+.welcome-disclosure button{color:var(--accent)}
+dialog.usage-notice{width:min(682px,90vw);overflow:hidden}
+.usage-notice form{display:flex;flex-direction:column;max-height:88vh}
+.usage-notice article{overflow:auto;min-height:0;padding:2px 15px 5px 1px;font-size:14px;line-height:1.75;user-select:text;-webkit-user-select:text}
+.usage-notice article:focus{outline:0}
+.usage-notice h3{font-size:15px;margin:18px 0 6px;font-weight:650}
+.usage-notice .modal-body{display:flex;flex-direction:column;min-height:0}
+.usage-notice .modal-body .row{padding-top:14px;margin-top:13px;border-top:1px solid var(--line);gap:10px}
+.usage-notice .modal-body article p:first-child{background:var(--pale);color:var(--text);border-radius:10px;padding:12px 15px}

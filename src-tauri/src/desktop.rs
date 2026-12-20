@@ -44,6 +44,7 @@ pub struct Desktop {
     upload: Mutex<Option<Grant>>,
     selected_folder: Mutex<Option<PathBuf>>,
     exiting: AtomicBool,
+    use_cli_once: AtomicBool,
 }
 fn bool_arg(a: &Value, k: &str) -> bool {
     a[k].as_bool().unwrap_or(false)
@@ -112,6 +113,9 @@ impl Desktop {
             upload: Default::default(),
             selected_folder: Default::default(),
             exiting: AtomicBool::new(false),
+            use_cli_once: AtomicBool::new(
+                std::env::args().nth(1).as_deref() == Some("--use-kuake"),
+            ),
         })
     }
     fn info(&self) -> Value {
@@ -225,7 +229,13 @@ impl Desktop {
                     }
                     let users = self.accounts.lock().clone();
                     let clients = self.clients.lock().clone();
-                    auth::load(&which, &users, &self.paths, &clients).await?
+                    let source =
+                        if which == "startup" && self.use_cli_once.swap(false, Ordering::Relaxed) {
+                            "cli"
+                        } else {
+                            &which
+                        };
+                    auth::load(source, &users, &clients).await?
                 };
                 let _guard = self.switching.write().await;
                 if self.exiting.load(Ordering::Relaxed) {
@@ -280,6 +290,10 @@ impl Desktop {
                 return Ok(Value::Null);
             }
             "updates" => return native::updates().await,
+            "official" | "terms" => {
+                native::open_reference(cmd == "terms");
+                return Ok(Value::Null);
+            }
             "github" => {
                 native::github(bool_arg(a, "releases"));
                 return Ok(Value::Null);
@@ -478,6 +492,9 @@ pub async fn rpc(
 ) -> Result<Value> {
     if !allowed(window.label(), &window.url().map_err(|_| "window")?) {
         return Err("access".into());
+    }
+    if cmd == "notice" {
+        return Ok(json!(crate::notice::text(&txt(&args, "lang"))));
     }
     #[cfg(feature = "test-ui")]
     if std::env::var_os("I_KUAKE_DEMO").is_some() {
