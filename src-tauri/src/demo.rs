@@ -33,6 +33,81 @@ pub fn start(app: &tauri::AppHandle) {
         }
     });
 }
+// The same incognito WebKit window and session handoff as a normal sign-in,
+// using an ephemeral loopback origin and one-time test values only.
+async fn test_login(app: &tauri::AppHandle, cancel: bool) -> Result<Value> {
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::TcpListener,
+    };
+    let listener = TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .map_err(|_| "mock-server")?;
+    let addr = listener.local_addr().map_err(|_| "mock-server")?;
+    let page = url::Url::parse(&format!("http://{addr}/")).map_err(|_| "mock-url")?;
+    let allowed = page.clone();
+    let nonce = id();
+    let headers = ["pus", "puus"]
+        .iter()
+        .map(|key| format!("Set-Cookie: __{key}={nonce}; HttpOnly; Path=/; SameSite=Lax\r\n"))
+        .collect::<String>();
+    let server = tokio::spawn(async move {
+        if let Ok((mut socket, _)) = listener.accept().await {
+            let mut request = [0u8; 4096];
+            let _ = socket.read(&mut request).await;
+            let _ = socket.write_all(format!("HTTP/1.1 200 OK\r\n{headers}Cache-Control: no-store\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: 4\r\n\r\nDemo").as_bytes()).await;
+        }
+    });
+    let result = tokio::time::timeout(
+        Duration::from_secs(12),
+        crate::auth::login_flow(
+            app,
+            "en",
+            page,
+            move |url| url == &allowed,
+            |raw| {
+                let ok = ["pus", "puus"]
+                    .iter()
+                    .all(|key| raw.split("; ").any(|v| v == format!("__{key}={nonce}")));
+                async move {
+                    if !ok {
+                        return Err("mock-verification".into());
+                    }
+                    if cancel {
+                        app.get_webview_window("login")
+                            .ok_or("missing-window")?
+                            .destroy()
+                            .map_err(|_| "mock-close")?;
+                        for _ in 0..40 {
+                            if app.get_webview_window("login").is_none() {
+                                break;
+                            }
+                            tokio::time::sleep(Duration::from_millis(50)).await;
+                        }
+                    }
+                    Ok(())
+                }
+            },
+        ),
+    )
+    .await;
+    server.abort();
+    let verified = result.map_err(|_| "mock-timeout")?;
+    if cancel {
+        return match verified {
+            Err(e) if e == "cancelled" => Ok(Value::Null),
+            _ => Err("mock-cancel".into()),
+        };
+    }
+    verified?;
+    for _ in 0..30 {
+        if app.get_webview_window("login").is_none() {
+            return Ok(profile());
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    Err("login-open".into())
+}
 async fn screen(w: &WebviewWindow, name: &str) -> Result<()> {
     use gtk::gdk::prelude::WindowExtManual;
     let Some(target) = std::env::var_os("I_KUAKE_PREVIEWS") else {
@@ -68,6 +143,8 @@ pub async fn handle(w: &WebviewWindow, cmd: &str, args: &Value) -> Result<Value>
         }
         "connect" if key == "startup" => Err("login".into()),
         "connect" if key == "cli" => Ok(profile()),
+        "test-cancel-login" => test_login(w.app_handle(), true).await,
+        "web-login" => test_login(w.app_handle(), false).await,
         "settings" => {
             *settings().lock() =
                 serde_json::from_value(args["settings"].clone()).map_err(|_| "data")?;

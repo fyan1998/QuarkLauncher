@@ -92,19 +92,10 @@ pub struct Verified {
     pub profile: Profile,
 }
 pub async fn verify(raw: String, source: &str) -> Result<Verified> {
-    let q = Arc::new(Quark::new(raw.clone())?);
+    let q = Arc::new(Quark::new(raw)?);
     let mut profile = q.profile().await?;
     profile.source = source.into();
     profile.saved = matches!(source, "keyring" | "cli");
-    if source == "web" {
-        let key = profile.id.clone();
-        profile.saved = tokio::task::spawn_blocking(move || {
-            keychain(&key).is_ok_and(|v| v.set_password(&raw).is_ok())
-        })
-        .await
-        .unwrap_or(false);
-        profile.source = if profile.saved { "keyring" } else { "memory" }.into();
-    }
     Ok(Verified { client: q, profile })
 }
 pub async fn load(
@@ -173,11 +164,37 @@ fn login_site(url: &Url) -> bool {
         })
 }
 pub async fn web_login(app: &AppHandle, lang: &str) -> Result<Verified> {
+    let page = Url::parse(crate::notice::OFFICIAL).map_err(|_| "network")?;
+    let (mut session, raw) =
+        login_flow(app, lang, page, login_site, |raw| verify(raw, "web")).await?;
+    // Only remember a validated account after the user has finished in the
+    // isolated window. Closing the window during verification cancels it.
+    let profile = &mut session.profile;
+    let key = profile.id.clone();
+    profile.saved = tokio::task::spawn_blocking(move || {
+        keychain(&key).is_ok_and(|v| v.set_password(&raw).is_ok())
+    })
+    .await
+    .unwrap_or(false);
+    profile.source = if profile.saved { "keyring" } else { "memory" }.into();
+    Ok(session)
+}
+
+pub(crate) async fn login_flow<T, F, Fut>(
+    app: &AppHandle,
+    lang: &str,
+    page: Url,
+    allow: impl Fn(&Url) -> bool + Send + 'static,
+    check: F,
+) -> Result<(T, String)>
+where
+    F: Fn(String) -> Fut,
+    Fut: std::future::Future<Output = Result<T>>,
+{
     if let Some(w) = app.get_webview_window("login") {
         let _ = w.set_focus();
         return Err("login-open".into());
     }
-    let page = Url::parse("https://pan.quark.cn/").map_err(|_| "network")?;
     let login = WebviewWindowBuilder::new(app, "login", WebviewUrl::External(page.clone()))
         .title(if lang == "en" {
             "Quark · Sign in"
@@ -189,7 +206,7 @@ pub async fn web_login(app: &AppHandle, lang: &str) -> Result<Verified> {
         .center()
         .incognito(true)
         .disable_drag_drop_handler()
-        .on_navigation(login_site)
+        .on_navigation(allow)
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .build()
         .map_err(|_| "window")?;
@@ -217,18 +234,14 @@ pub async fn web_login(app: &AppHandle, lang: &str) -> Result<Verified> {
             .map(|(k, v)| format!("{k}={v}"))
             .collect::<Vec<_>>()
             .join("; ");
-        match verify(raw, "web").await {
+        match check(raw.clone()).await {
             Ok(session) => {
                 if app.get_webview_window("login").is_none() {
                     return Err("cancelled".into());
                 }
-                let _ = login.destroy();
-                if let Some(w) = app.get_webview_window("main") {
-                    let _ = w.show();
-                    let _ = w.unminimize();
-                    let _ = w.set_focus();
-                }
-                return Ok(session);
+                login.destroy().map_err(|_| "cancelled")?;
+                crate::native::present(app);
+                return Ok((session, raw));
             }
             Err(e) => {
                 last_failure = e;

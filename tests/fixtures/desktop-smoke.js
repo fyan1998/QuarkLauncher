@@ -15,7 +15,7 @@
     await call('screen', { id });
   };
   const ready = async (s) => {
-    for (let n = 0; n < 80 && !$(s); n++) await wait(50);
+    for (let n = 0; n < 280 && !$(s); n++) await wait(50);
     check($(s), 'timeout ' + s);
   };
   try {
@@ -37,8 +37,13 @@
     check(notice.scrollWidth <= notice.clientWidth, 'notice wraps');
     await screen('notice');
     click('#dialog [data-act=dismiss]');
-    click('.welcome [data-act=connect]');
+    check($('.welcome [data-act=connect]'), 'explicit CLI session choice');
+    await call('test-cancel-login');
+    check($('.welcome'), 'closing the login window keeps the account disconnected');
+    click('.welcome [data-act=login]');
     await ready('.file-row');
+    check(!$('.welcome'), 'validated web login returns to drive');
+    await wait(1600);
     await screen('files');
     click('.file-row .select-btn');
     check($('#file-actions.selected'), 'selection');
