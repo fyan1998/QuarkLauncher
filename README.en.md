@@ -1,0 +1,87 @@
+# i-kuake
+
+[简体中文](README.md) · [Usage notice](DISCLAIMER.en.md) · [Design and testing](PLAN.md) · [Third-party components](THIRD_PARTY.md)
+
+An independent Tauri 2 and Rust desktop tool for Quark Drive on Ubuntu, with a WebKitGTK interface and a resumable transfer queue.
+
+> **Unofficial and provided free of charge.** The maintainers intend this tool only as a temporary alternative where there is no compatible official Ubuntu desktop client. Prefer the official client when available, or use [Quark Drive on the web](https://pan.quark.cn/). The project has no affiliation with or endorsement from Quark. It supplies no content, paid acceleration or membership benefits.
+>
+> Review the [Quark Drive service agreement](https://terms.alicdn.com/legal-agreement/terms/b_end_product_protocol/20230516173016165/20230516173016165.html) before connecting. It restricts third-party automation, automatic sign-in and the handling of authentication credentials. Third-party automated access requires prior express written permission and the necessary security and compliance reviews. Personal use, zero cost and this notice cannot replace any required permission. Use official channels if the applicable conditions are unmet. [Read the full notice](DISCLAIMER.en.md).
+
+![English file browser in dark mode with sample data](docs/screenshots/dark.png)
+
+[Files](docs/screenshots/files.png) · [Grid](docs/screenshots/grid.png) · [Transfers](docs/screenshots/transfers.png) · [Settings](docs/screenshots/settings.png) · [Usage notice](docs/screenshots/notice.png)
+
+## Getting started
+
+When permitted, choose web sign-in and complete verification in the separate official page. The window closes after verification and returns to your files. You may also explicitly select an existing local kuake session. Never paste credentials into chat, issues or command-line arguments.
+
+Use `Ctrl+K` to search the drive, `Ctrl+F` to filter the list and `Ctrl+D` to download a selection. Files and folders support grid and list views, previews, local favorites, rename, copy, move, trash and restore. Deletion requires confirmation. Create and revoke shares or save shared items only where authorized. Uploads require the separate kuake CLI.
+
+The transfer center groups folder jobs with progress, throughput, estimated time, pause, resume, retry, priority and destination controls. The tray can keep transfers running after closing the window. Reopening the app shows the existing instance. Quit from the tray or account menu to exit fully.
+
+## Installation
+
+Target platform is Ubuntu 24.04 or newer compatible x86_64 desktops, with glibc 2.39+, WebKitGTK 4.1, GTK 3 and OpenSSL 3. In the directory containing both trusted packages and the checksum list, run the commands below. Run the desktop as a regular user.
+
+```bash
+sha256sum -c SHA256SUMS
+sudo apt install ./i-kuake_1.0.0_amd64.deb
+i-kuake --notice en
+i-kuake
+```
+
+The alternative AppImage needs the host GUI and media libraries. Run `chmod +x i-kuake-1.0.0-x86_64.AppImage` and launch it. If FUSE is unavailable, use `--appimage-extract-and-run`.
+
+## Build from source
+
+Install [Rustup](https://rustup.rs/), Node.js 22 and npm. The UI ships as static assets embedded in the Rust executable. Run all commands in the `i-kuake/` repository root.
+
+```bash
+sudo apt update
+sudo apt install -y build-essential curl ca-certificates pkg-config libssl-dev \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+  libdbus-1-dev libsecret-1-dev libnotify-bin xdg-utils gnome-keyring \
+  gstreamer1.0-plugins-good gstreamer1.0-libav fonts-noto-cjk \
+  xvfb xauth dbus-x11 dpkg-dev desktop-file-utils squashfs-tools
+rustup toolchain install 1.93.1 --profile minimal --component rustfmt,clippy
+rustup override set 1.93.1
+cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknown-linux-gnu
+cargo run --locked --manifest-path src-tauri/Cargo.toml
+cargo build --locked --release --manifest-path src-tauri/Cargo.toml
+./install.sh
+~/.local/bin/i-kuake --version
+~/.local/bin/i-kuake
+```
+
+The installer defaults to `~/.local`. Set `I_KUAKE_PREFIX` to an absolute path for a custom install or use `./install.sh --binary /absolute/path/to/i-kuake` with a trusted local build.
+
+For uploads and compatibility link resolution, `./install.sh --with-kuake` optionally downloads and verifies the standalone [kuake CLI](https://github.com/zhangjingwei/kuake_cli) v1.6.0 for Linux amd64 if missing. It is not bundled. Those actions pass your current session to that local process. Use a trusted binary.
+
+## Verify and package
+
+```bash
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+node tests/model.test.js
+npx --yes prettier@3.6.2 --check web tests scripts/*.mjs
+scripts/test-desktop.sh target/previews
+scripts/package-linux.sh
+(cd dist && sha256sum -c SHA256SUMS)
+```
+
+Use `rustfmt` and `clippy` for Rust. Prettier reads `.prettierrc.json`. To apply it, run `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs`. Desktop tests use Xvfb, a temporary D-Bus session, an isolated home and synthetic fixtures. Live tests are opt-in. Packaging checks the AppImage runtime and extracted binaries. GitHub Actions produces build artifacts without publishing releases.
+
+## Transfers, privacy and removal
+
+- Adaptive mode starts with up to four connections and measures throughput. The default maxima are 4 files, 8 connections per file and 32 total with 8 MiB blocks. Busy responses reduce concurrency. Account limits apply. Higher concurrency does not guarantee higher speed.
+- Download checkpoints record flushed byte ranges in SQLite. Existing files are preserved. Finishing checks file length and MD5 when a supported server digest exists. Use a local filesystem that supports hard links. Clearing finished records keeps files. Removing an unfinished task deletes its own partial file after confirmation. Upload recovery depends on the CLI and service.
+- Run `i-kuake --help` for queue controls. Legacy import needs an account-specific manifest and stopped writers. `--inspect-cli` checks the manifest using your account without adding jobs. `--import-cli` copies verified prefixes, retains old caches and starts downloads. `--run-queue` uses the selected profile. Do not run competing writers.
+- Web sessions use the system keyring when available and otherwise stay in memory. The CLI has separate credentials in `~/.config/kuake/credentials.json`. Removing an account from the desktop does not revoke other sessions or erase external credentials. Profile metadata, queues and local stars are under `~/.local/state/i-kuake/`. Thumbnail cache is under `~/.cache/i-kuake/`. XDG directory overrides are honored. Video previews use temporary loopback URLs.
+- Startup update checks are disabled by default. Optional checks use an authenticated `gh` with read access to `fyan1998/i-kuake` and only report stable releases. There is no automatic installation.
+- Disable autostart, remove stored accounts as needed, then quit before uninstalling. Run `sudo apt remove i-kuake` for the Debian package, or remove the AppImage. For the user install, move `~/.local/bin/i-kuake`, `~/.local/opt/i-kuake`, `~/.local/share/applications/io.github.i-kuake.desktop` and the three `apps/io.github.i-kuake.png` icons under `~/.local/share/icons/hicolor/` to the trash. This preserves data, queues and the separate CLI.
+
+## License and reporting
+
+Original code is under [MIT](LICENSE). The free offering and intended use do not add license restrictions. [Other components](THIRD_PARTY.md) retain their licenses. Reports should include the version, OS and sanitized reproduction steps. Omit credentials, signed URLs and personal files.
