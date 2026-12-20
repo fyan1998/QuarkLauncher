@@ -213,13 +213,24 @@ impl Monitor {
         self.rows = Value::Array(rows);
         self.rows.clone()
     }
+    pub(super) fn keys(&self) -> Vec<String> {
+        self.groups.iter().map(|g| g.key.clone()).collect()
+    }
     pub(super) fn plan(&self, key: &str, owned: &HashSet<PathBuf>) -> Result<Plan> {
+        self.inspect(key, owned, false)
+    }
+    pub(super) fn inspect(
+        &self,
+        key: &str,
+        owned: &HashSet<PathBuf>,
+        read_only: bool,
+    ) -> Result<Plan> {
         let g = self
             .groups
             .iter()
             .find(|g| g.key == key)
             .ok_or("selection")?;
-        if busy(&self.locks) {
+        if !read_only && busy(&self.locks) {
             return Err("external-busy".into());
         }
         let cache = prefixes(&self.cache);
@@ -237,7 +248,7 @@ impl Monitor {
             }
             let prefix = cache.get(&dst).cloned();
             if let Some(p) = &prefix {
-                if fresh(&p.path) {
+                if !read_only && fresh(&p.path) {
                     return Err("external-busy".into());
                 }
             }

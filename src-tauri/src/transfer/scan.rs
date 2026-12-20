@@ -194,9 +194,15 @@ impl Engine {
             .map(Job::path)
             .collect();
         let plan = self.monitor.lock().plan(key, &paths)?;
+        let tasks = self.resolve(key, &plan).await?;
+        self.monitor.lock().plan(key, &paths)?;
+        let mut summary = Added::default();
+        self.add(tasks, &mut summary)?;
+        Ok(summary)
+    }
+    pub(super) async fn resolve(&self, key: &str, plan: &external::Plan) -> Result<Vec<Job>> {
         let mut tasks = Vec::new();
         let mut folders = HashMap::new();
-        let mut summary = Added::default();
         let block = self.shared.settings.read().block as u64 * MIB;
         let mut root = None;
         for source in &plan.files {
@@ -208,13 +214,27 @@ impl Engine {
                 self.cloud.item_info(&seed.fid).await?
             } else {
                 if root.is_none() {
-                    let candidates = self
-                        .cloud
-                        .search(&plan.title)
-                        .await?
-                        .into_iter()
-                        .filter(|i| i.name == plan.title && i.folder)
-                        .collect::<Vec<_>>();
+                    let mut candidates = vec![];
+                    for folder in self.cloud.list("0").await?.into_iter().filter(|i| {
+                        i.folder && matches!(i.name.as_str(), "来自：分享" | "来自:分享")
+                    }) {
+                        candidates.extend(
+                            self.cloud
+                                .list(&folder.fid)
+                                .await?
+                                .into_iter()
+                                .filter(|i| i.name == plan.title && i.folder),
+                        );
+                    }
+                    if candidates.is_empty() {
+                        candidates = self
+                            .cloud
+                            .search(&plan.title)
+                            .await?
+                            .into_iter()
+                            .filter(|i| i.name == plan.title && i.folder)
+                            .collect()
+                    }
                     if candidates.len() != 1 {
                         return Err("external-ambiguous".into());
                     }
@@ -248,9 +268,6 @@ impl Engine {
             j.seed = source.prefix.as_ref().map(|p| p.path.clone());
             tasks.push(j);
         }
-        // Recheck after the network lookup, in case the old client restarted.
-        self.monitor.lock().plan(key, &paths)?;
-        self.add(tasks, &mut summary)?;
-        Ok(summary)
+        Ok(tasks)
     }
 }

@@ -1,5 +1,7 @@
 //! A durable, account-scoped scheduler. Paths and remote URLs stay on the Rust side.
+pub mod batch;
 pub mod external;
+pub(crate) use range::validate;
 mod governor;
 #[cfg(test)]
 mod measurement;
@@ -201,6 +203,7 @@ impl Resources {
 }
 pub struct Engine {
     cloud: Arc<Quark>,
+    lock: Mutex<Option<fs::File>>,
     shared: Arc<Resources>,
     queue: Mutex<Queue>,
     stop: CancellationToken,
@@ -224,6 +227,22 @@ impl Engine {
         settings: Arc<RwLock<Settings>>,
         notify: impl Fn(bool, usize) + Send + Sync + 'static,
     ) -> Result<Arc<Self>> {
+        Self::connect(q, paths, settings, notify, true)
+    }
+    fn connect(
+        q: Arc<Quark>,
+        paths: &Paths,
+        settings: Arc<RwLock<Settings>>,
+        notify: impl Fn(bool, usize) + Send + Sync + 'static,
+        run: bool,
+    ) -> Result<Arc<Self>> {
+        let lease = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(paths.root.join(format!("{}.lock", q.account)))
+            .map_err(|_| "state")?;
+        fs2::FileExt::try_lock_exclusive(&lease).map_err(|_| "queue-in-use")?;
         let db = Arc::new(Store::open(
             &paths.root.join(format!("{}.sqlite", q.account)),
         )?);
@@ -240,6 +259,7 @@ impl Engine {
         });
         let engine = Arc::new(Self {
             cloud: q,
+            lock: Mutex::new(Some(lease)),
             shared,
             queue: Mutex::new(Queue {
                 jobs,
@@ -252,11 +272,16 @@ impl Engine {
             monitor: Mutex::new(monitor),
             scanning: AtomicUsize::new(0),
         });
-        let worker = engine.clone();
+        if run {
+            engine.start()
+        }
+        Ok(engine)
+    }
+    fn start(self: &Arc<Self>) {
+        let worker = self.clone();
         tokio::spawn(async move {
             worker.dispatch().await;
         });
-        Ok(engine)
     }
     pub fn mark(&self, items: &[Item], enabled: bool) -> Result<()> {
         self.shared.db.mark(items, enabled)
@@ -308,6 +333,7 @@ impl Engine {
             }
             let _ = tokio::time::timeout(Duration::from_millis(150), wait).await;
         }
+        self.lock.lock().take();
     }
     fn add(&self, jobs: Vec<Job>, summary: &mut Added) -> Result<()> {
         use std::os::unix::fs::MetadataExt;
@@ -343,7 +369,7 @@ impl Engine {
             let key = (false, j.path());
             if targets.contains(&key)
                 || ids.contains(&fid)
-                || (!checksum.0.is_empty() && hashes.contains(&checksum))
+                || (j.group.is_empty() && !checksum.0.is_empty() && hashes.contains(&checksum))
             {
                 return false;
             }
