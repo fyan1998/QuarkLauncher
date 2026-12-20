@@ -204,8 +204,7 @@ impl Monitor {
                 continue;
             }
             let speed = g.prev.map_or(0, |(then, n)| {
-                ((got as u64).saturating_sub(n) as f64 / then.elapsed().as_secs_f64().max(1.0))
-                    as u64
+                (got.saturating_sub(n) as f64 / then.elapsed().as_secs_f64().max(1.0)) as u64
             });
             g.prev = Some((Instant::now(), got));
             rows.push(json!({"id":g.key,"name":g.title,"path":g.base,"size":size,"got":got,"count":count,"total":total,"busy":active&&count!=total,"speed":speed,"external":true,"status":if count==total{"done"}else{"external"}}));

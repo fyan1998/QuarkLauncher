@@ -62,7 +62,7 @@ pub fn safe_join(base: &Path, rel: &Path) -> Result<PathBuf> {
             return Err("invalid-name".into());
         }
     }
-    if &output == base {
+    if output == base {
         return Err("invalid-name".into());
     }
     Ok(output)
