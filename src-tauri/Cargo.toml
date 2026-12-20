@@ -1,0 +1,56 @@
+[package]
+name = "i-kuake"
+version = "1.0.0"
+description = "i-kuake · Independent Quark Drive desktop client"
+authors = ["i-kuake contributors"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread","process","sync","time","macros","fs","io-util","net"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+reqwest = { version = "0.12", features = ["stream","json"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+futures-util = "0.3"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+base64 = "0.22"
+semver = "1"
+libc = "0.2"
+dirs = "6"
+fs2 = "0.4"
+serde_urlencoded = "0.7"
+gtk = "0.18"
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+image = { version = "0.25", default-features = false, features = ["png","jpeg","webp","gif"] }
+parking_lot = "0.12"
+async-trait = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+test-ui = []
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+codegen-units = 16
+lto = false
+strip = "symbols"
+opt-level = "s"
+
