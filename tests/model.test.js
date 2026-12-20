@@ -87,3 +87,41 @@ test('speed and ETA use consistent decimal units and bound progress', () => {
   assert.equal(eta(3662), '1小时1分');
   assert.equal(eta(61, true), '1m 1s');
 });
+
+test('completed legacy files merge once and never receive folder commands', () => {
+  const current = {
+    id: 'part',
+    group: 'import',
+    name: 'part.bin',
+    title: 'Album',
+    path: '/Album/sub/part.bin',
+    folderPath: '/Album',
+    status: 'running',
+    got: 15,
+    size: 30,
+  };
+  const prior = {
+    id: 'import',
+    external: true,
+    status: 'done',
+    total: 5,
+    count: 5,
+    size: 70,
+    got: 70,
+  };
+  for (const rows of [
+    [current, prior],
+    [prior, current],
+  ]) {
+    const result = groups(rows, new Set(['import']));
+    assert.equal(result.length, 2);
+    assert.equal(result[0].size, 100);
+    assert.equal(result[0].got, 85);
+    assert.equal(result[0].count, 5);
+    assert.equal(result[0].total, 6);
+    assert.equal(result[0].path, '/Album');
+    assert.deepEqual(result[0].children, [current]);
+  }
+  assert.equal(groups([prior], new Set()).length, 1);
+  assert.equal(groups([current, { ...prior, status: 'external' }], new Set()).length, 2);
+});

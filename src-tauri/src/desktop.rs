@@ -459,7 +459,7 @@ impl Desktop {
                 Ok(Value::Null)
             }
             "open-job" => {
-                native::open(&c.jobs.folder_for(&key)?)?;
+                native::open(&c.jobs.folder_for(&key, bool_arg(a, "group"))?)?;
                 Ok(Value::Null)
             }
             "takeover" => {

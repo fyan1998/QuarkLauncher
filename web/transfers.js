@@ -215,7 +215,10 @@ function row(j, n) {
       : t('下载', 'Download');
   const descriptor =
     j.folder || j.external
-      ? t(`${j.count}/${j.total} 个文件`, `${j.count}/${j.total} files`)
+      ? t(`${j.count}/${j.total} 个文件`, `${j.count}/${j.total} files`) +
+        (j.previous
+          ? t(` · 含 ${j.previous} 个已下载文件`, ` · ${j.previous} previously downloaded`)
+          : '')
       : target;
   const problem = j.status === 'failed' && !j.folder ? errorMessage(j.error) : '';
   const command = j.external
@@ -357,7 +360,7 @@ export async function transferAction(cmd, el) {
       break;
     }
     case 'job-open':
-      await call('open-job', { id: items[0].id });
+      await call('open-job', { id: items[0].id, group: Boolean(j.folder) });
       break;
     case 'job-details': {
       const { modal } = await import('./ui.js');

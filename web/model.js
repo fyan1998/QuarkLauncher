@@ -100,6 +100,8 @@ export function combined(items) {
 }
 export function groups(items, expanded) {
   const groups = new Map();
+  // Completed legacy files contribute progress, never targets for controls.
+  const imports = new Map(items.filter((j) => j.external && completed(j)).map((j) => [j.id, j]));
   const rows = [];
   for (const item of items) {
     if (!item.group || item.external) {
@@ -123,6 +125,14 @@ export function groups(items, expanded) {
   }
   for (const g of groups.values()) {
     Object.assign(g, combined(g.children));
+    const prior = imports.get(g.group);
+    if (prior) {
+      g.got += prior.got;
+      g.size += prior.size;
+      g.total += prior.total;
+      g.count += prior.count;
+      g.previous = prior.count;
+    }
     g.status = g.children.some((j) => j.status === 'running')
       ? 'running'
       : g.active
@@ -133,14 +143,16 @@ export function groups(items, expanded) {
             ? 'done'
             : 'paused';
     g.priority = g.children.some((j) => j.priority);
-    g.path = g.children[0].path;
+    g.path = g.children[0].folderPath || prior?.path || g.children[0].path;
     g.error = g.children.find((j) => j.error)?.error;
   }
-  return rows.flatMap((r) =>
-    r.children && expanded.has(r.group)
-      ? [r, ...r.children.map((j) => ({ ...j, nested: true }))]
-      : [r],
-  );
+  return rows
+    .filter((r) => !(r.external && imports.has(r.id) && groups.has(r.id)))
+    .flatMap((r) =>
+      r.children && expanded.has(r.group)
+        ? [r, ...r.children.map((j) => ({ ...j, nested: true }))]
+        : [r],
+    );
 }
 export function visibleRange(count, top, height, stride, columns = 1) {
   const n = Math.max(1, columns);

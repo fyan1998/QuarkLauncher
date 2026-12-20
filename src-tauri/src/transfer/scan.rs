@@ -31,6 +31,14 @@ impl Engine {
         let mut summary = Added::default();
         let mut entries = VecDeque::new();
         let mut visited = HashSet::new();
+        let managed: HashSet<_> = self
+            .queue
+            .lock()
+            .jobs
+            .iter()
+            .filter(|j| !j.upload && !j.phase.finished())
+            .map(Job::path)
+            .collect();
         let mut tasks = vec![];
         for fid in ids {
             let item = self.cloud.item(fid)?;
@@ -52,7 +60,7 @@ impl Engine {
                 return Err("refresh".into());
             }
             let path = safe_join(&base, &rel)?;
-            if self.monitor.lock().reserved(&path) {
+            if !managed.contains(&path) && self.monitor.lock().reserved(&path) {
                 return Err("external-reserved".into());
             }
             if item.folder {

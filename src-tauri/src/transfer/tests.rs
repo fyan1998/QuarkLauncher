@@ -326,10 +326,88 @@ fn legacy_progress_ignores_sparse_length_and_does_not_count_managed_files_twice(
     let sparse = fs::File::create_new(p.join(format!("{}.part", hash("group/old")))).unwrap();
     sparse.set_len(128000).unwrap();
     let mut m = external::Monitor::open(&paths, "key");
+    assert!(!m.reserved(&base));
+    assert!(m.reserved(&base.join("old")));
+    assert!(!m.reserved(&base.join("new")));
+    assert!(!m.reserved(&base.join("done")));
     let rows = m.snapshot(&HashSet::new());
     assert_eq!(rows[0]["got"], 3);
     assert_eq!(rows[0]["total"], 2);
     let mut owned = HashSet::new();
     owned.insert(base.join("old"));
     assert_eq!(m.snapshot(&owned)[0]["status"], "done");
+    owned.clear();
+    owned.insert(base.join("done"));
+    assert_eq!(m.snapshot(&owned)[0]["status"], "external");
+}
+
+#[tokio::test]
+async fn only_one_writer_can_own_an_account_until_a_clean_handoff() {
+    let rig = Rig::new("ok");
+    let paths = Paths {
+        root: rig.j.base.clone(),
+        legacy: rig.j.base.clone(),
+        cache: rig.j.base.clone(),
+    };
+    let cloud = Arc::new(Quark::new("fake=value".into()).unwrap());
+    let connect = || {
+        Engine::connect(
+            cloud.clone(),
+            &paths,
+            rig.r.settings.clone(),
+            |_, _| {},
+            false,
+        )
+    };
+    let engine = connect().unwrap();
+    let mut job = rig.j.clone();
+    job.phase = Phase::Paused;
+    job.group = id();
+    job.rel = "album/part/video.mp4".into();
+    engine
+        .add(vec![job.clone()], &mut Added::default())
+        .unwrap();
+    assert!(matches!(connect(),Err(e) if e=="queue-in-use"));
+    engine.close().await;
+    let desktop = connect().unwrap();
+    assert_eq!(desktop.snapshot(None)["jobs"][0]["status"], "paused");
+    assert_eq!(
+        desktop.folder_for(&job.id, true).unwrap(),
+        job.base.join("album")
+    );
+    assert_eq!(
+        desktop.folder_for(&job.id, false).unwrap(),
+        job.base.join("album/part")
+    );
+    desktop.close().await;
+    job.group = hash(job.base.as_os_str().as_encoded_bytes());
+    assert_eq!(job.folder(), job.base);
+}
+
+#[tokio::test]
+async fn import_validation_obeys_the_connection_limit_and_can_be_cancelled() {
+    let mut rig = Rig::new("ok");
+    let seed = rig.j.base.join("data.part");
+    fs::write(&seed, &rig.source.bytes[..9001]).unwrap();
+    rig.j.seed = Some(seed);
+    rig.r.governor.lock().limit = 1;
+    let permit = tokio::time::timeout(Duration::from_secs(1), rig.r.permit(8))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(permit.num_permits(), 1);
+    let live = Arc::new(Live::new(1, 0));
+    let mut run = Box::pin(run_download(&rig.j, &live, &rig.r));
+    assert!(tokio::time::timeout(Duration::from_millis(100), &mut run)
+        .await
+        .is_err());
+    assert!(rig.source.calls.lock().is_empty());
+    live.stop.cancel();
+    let result = tokio::time::timeout(Duration::from_secs(1), run)
+        .await
+        .unwrap();
+    assert_eq!(result.unwrap_err(), "cancelled");
+    drop(permit);
+    rig.run(1).await.unwrap();
+    rig.matches();
 }

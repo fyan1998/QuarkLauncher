@@ -135,6 +135,22 @@ impl Job {
     fn remaining(&self) -> u64 {
         self.item.size.saturating_sub(self.got)
     }
+    fn folder(&self) -> PathBuf {
+        if self.group.is_empty() {
+            self.path().parent().unwrap_or(&self.base).to_owned()
+        } else if !self.upload
+            && self.group.len() == 64
+            && self.group == hash(self.base.as_os_str().as_encoded_bytes())
+        {
+            // Legacy manifests store the group directory as the base.
+            self.base.clone()
+        } else {
+            self.rel
+                .iter()
+                .next()
+                .map_or_else(|| self.base.clone(), |folder| self.base.join(folder))
+        }
+    }
     fn row(&self, r: Option<&Active>) -> Value {
         let (got, speed, lanes) = r
             .map(|a| {
@@ -145,7 +161,7 @@ impl Job {
                 )
             })
             .unwrap_or((self.got, 0, 0));
-        json!({"id":self.id,"name":self.item.name,"path":self.path(),"remote":self.item.path,"group":self.group,"title":self.title,"upload":self.upload,"created":self.created,"priority":self.priority,"status":self.phase,"error":self.error,"size":self.item.size,"got":got,"speed":speed,"lanes":lanes,"busy":r.is_some()})
+        json!({"id":self.id,"name":self.item.name,"path":self.path(),"folderPath":self.folder(),"remote":self.item.path,"group":self.group,"title":self.title,"upload":self.upload,"created":self.created,"priority":self.priority,"status":self.phase,"error":self.error,"size":self.item.size,"got":got,"speed":speed,"lanes":lanes,"busy":r.is_some()})
     }
 }
 
@@ -191,6 +207,8 @@ impl Resources {
         loop {
             {
                 let g = self.governor.lock();
+                // An upload may have been scheduled before a lower limit took effect.
+                let slots = slots.min(g.limit);
                 if 32 - self.pool.available_permits() + slots <= g.limit {
                     if let Ok(p) = self.pool.try_acquire_many(slots as u32) {
                         return Ok(p);
@@ -289,13 +307,19 @@ impl Engine {
     pub fn favorites(&self) -> Result<BTreeMap<String, Item>> {
         self.shared.db.favorites()
     }
-    pub fn folder_for(&self, key: &str) -> Result<PathBuf> {
+    pub fn folder_for(&self, key: &str, group: bool) -> Result<PathBuf> {
         self.queue
             .lock()
             .jobs
             .iter()
             .find(|j| j.id == key)
-            .and_then(|j| j.path().parent().map(Path::to_owned))
+            .and_then(|j| {
+                if group {
+                    Some(j.folder())
+                } else {
+                    j.path().parent().map(Path::to_owned)
+                }
+            })
             .ok_or_else(|| "selection".into())
     }
     pub fn snapshot(&self, revision: Option<u64>) -> Value {
@@ -604,7 +628,11 @@ impl Engine {
                 return Err("changed".into());
             }
             let lanes = live.wanted.load(Ordering::Relaxed).clamp(1, 16);
-            let _permit = tokio::select! {_=live.stop.cancelled()=>return Err("cancelled".into()),p=self.shared.permit(lanes)=>p?};
+            let permit = tokio::select! {
+                _ = live.stop.cancelled() => return Err("cancelled".into()),
+                p = self.shared.permit(lanes) => p?,
+            };
+            let lanes = permit.num_permits();
             live.connections.store(lanes, Ordering::Relaxed);
             let progress = |pct: u64| {
                 let got = ((j.item.size as u128 * pct as u128) / 100) as u64;

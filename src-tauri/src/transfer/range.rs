@@ -263,19 +263,10 @@ impl Download<'_> {
             }
         }
     }
-    async fn seed(&self, path: &Path) -> Result<BTreeMap<u64, u64>> {
-        // Import only a stopped CLI prefix with a matching identity. Compare
-        // both edges with the remote object before committing the copied data.
-        let mut src = OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-            .open(path)
-            .map_err(disk)?;
-        let meta = src.metadata().map_err(disk)?;
-        let n = meta.len();
-        if !meta.is_file() || n == 0 || n > self.job.item.size || meta.blocks() * 512 < n {
-            return Err("invalid-part".into());
-        }
+    async fn verify_prefix(&self, src: &File, n: u64) -> Result<()> {
+        let _permit = self.res.permit(1).await?;
+        self.live.connections.fetch_add(1, Ordering::Relaxed);
+        let _guard = Connection(self.live);
         for start in [0, n.saturating_sub(65536)] {
             let end = (start + 65536).min(n);
             let mut bytes = vec![0u8; (end - start) as usize];
@@ -294,6 +285,26 @@ impl Download<'_> {
             if n <= 65536 {
                 break;
             }
+        }
+        Ok(())
+    }
+    async fn seed(&self, path: &Path) -> Result<BTreeMap<u64, u64>> {
+        // Import only a stopped CLI prefix with a matching identity. Compare
+        // both edges with the remote object before committing the copied data.
+        let mut src = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)
+            .map_err(disk)?;
+        let meta = src.metadata().map_err(disk)?;
+        let n = meta.len();
+        if !meta.is_file() || n == 0 || n > self.job.item.size || meta.blocks() * 512 < n {
+            return Err("invalid-part".into());
+        }
+        tokio::select! {
+            biased;
+            _ = self.live.stop.cancelled() => return Err("cancelled".into()),
+            verified = self.verify_prefix(&src, n) => verified?,
         }
         let stop = self.live.stop.clone();
         let target = self.file.clone();

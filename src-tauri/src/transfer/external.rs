@@ -46,7 +46,7 @@ pub struct Monitor {
     locks: Vec<PathBuf>,
     last: Option<Instant>,
     rows: Value,
-    owned_len: usize,
+    owned: HashSet<PathBuf>,
 }
 fn parse<T: serde::de::DeserializeOwned>(file: &Path, max: u64) -> Option<T> {
     let m = file.symlink_metadata().ok()?;
@@ -144,7 +144,16 @@ impl Monitor {
         out
     }
     pub(super) fn reserved(&self, dst: &Path) -> bool {
-        self.groups.iter().any(|g| dst.starts_with(&g.base))
+        // Entries originate from a sorted BTreeMap. An imported or complete
+        // group must not reserve unrelated files anywhere under its folder.
+        self.groups.iter().any(|g| {
+            dst.strip_prefix(&g.base).is_ok_and(|rel| {
+                g.files
+                    .binary_search_by(|(entry, _)| entry.as_path().cmp(rel))
+                    .is_ok()
+                    && !dst.is_file()
+            })
+        })
     }
     pub(super) fn snapshot(&mut self, owned: &HashSet<PathBuf>) -> Value {
         if self.groups.is_empty() {
@@ -153,12 +162,12 @@ impl Monitor {
         if self
             .last
             .is_some_and(|t| t.elapsed() < Duration::from_secs(6))
-            && self.owned_len == owned.len()
+            && self.owned == *owned
         {
             return self.rows.clone();
         }
         self.last = Some(Instant::now());
-        self.owned_len = owned.len();
+        self.owned.clone_from(owned);
         let cache = prefixes(&self.cache);
         let held = busy(&self.locks);
         let mut rows = vec![];
