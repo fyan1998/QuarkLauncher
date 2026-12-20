@@ -1,6 +1,6 @@
 # QuarkLauncher: A Third-Party Quark Drive Client for Ubuntu
 
-[简体中文](README.md) · [Usage notice](DISCLAIMER.en.md) · [Design and testing](PLAN.md) · [Third-party components](THIRD_PARTY.md)
+[Download for Ubuntu](https://github.com/fyan1998/QuarkLauncher/releases/latest) · [简体中文](README.md) · [Usage notice](DISCLAIMER.en.md) · [Design and testing](PLAN.md) · [Third-party components](THIRD_PARTY.md)
 
 An independent Tauri 2 and Rust desktop tool for Quark Drive on Ubuntu, with a WebKitGTK interface and a resumable transfer queue.
 
@@ -22,16 +22,21 @@ The transfer center groups folder jobs with progress, throughput, estimated time
 
 ## Installation
 
-Target platform is Ubuntu 24.04 or newer compatible x86_64 desktops, with glibc 2.39+, WebKitGTK 4.1, GTK 3 and OpenSSL 3. In the directory containing both trusted packages and the checksum list, run the commands below. Run the desktop as a regular user.
+For Ubuntu 24.04 and newer compatible x86_64 desktops, download [QuarkLauncher 1.0.1 for Ubuntu](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.0.1/quarklauncher_1.0.1_amd64.deb). Calculate the checksum in the download directory.
 
 ```bash
-sha256sum -c SHA256SUMS
+sha256sum quarklauncher_1.0.1_amd64.deb
+```
+
+Compare the result with the SHA-256 on the [release page](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.0.1). If they match, quit the old version from the tray, install with APT and run the app as a regular user.
+
+```bash
 sudo apt install ./quarklauncher_1.0.1_amd64.deb
 quarklauncher --notice en
 quarklauncher
 ```
 
-The alternative AppImage needs the host GUI and media libraries. Run `chmod +x QuarkLauncher-1.0.1-x86_64.AppImage` and launch it. If FUSE is unavailable, use `--appimage-extract-and-run`.
+If you previously used `./install.sh`, your shell may still prefer `~/.local/bin/quarklauncher`. Run `/usr/bin/quarklauncher --version` to check the Debian package and `/usr/bin/quarklauncher` to start it. Both installations use the same account settings and transfer history for your user.
 
 ## Build from source
 
@@ -67,7 +72,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 node --test tests/*.test.js
 npx --yes prettier@3.6.2 --check web tests scripts/*.mjs
 scripts/test-desktop.sh target/previews
-scripts/package-linux.sh
+scripts/package-linux.sh --deb-only
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
@@ -75,9 +80,9 @@ To regenerate desktop icons from `web/icon.svg`, install `librsvg2-bin` and run 
 
 Use `rustfmt` and `clippy` for Rust. Prettier reads `.prettierrc.json`. To apply it, run `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs`. Desktop tests use Xvfb, a temporary D-Bus session, an isolated home and synthetic fixtures. Live tests are opt-in.
 
-`scripts/package-linux.sh` remaps compiler paths and stops if the executable still contains the local home, source or configured toolchain and build directories. For custom SDKs, check that `pkg-config --variable=libdir x11` points to the target system library directory. The script verifies the AppImage runtime and compares both packaged executables byte for byte before placing the installers and `SHA256SUMS` in `dist/`. Only distribute files listed in the current manifest.
+`--deb-only` builds the Debian package and skips the AppImage runtime download. Omit the flag to also build an AppImage and verify its runtime. The script remaps compiler paths and stops if the executable still contains the local home, source or configured toolchain and build directories. For custom SDKs, check that `pkg-config --variable=libdir x11` points to the target system library directory. The script compares the extracted executables byte for byte before placing the installers and `SHA256SUMS` in `dist/`.
 
-GitHub Actions builds and verifies installers on pushes to `main` and pull requests. Only manual runs on `main` in a private repository upload installers, with a 14-day retention period. The workflow does not create releases.
+GitHub Actions checks both packages on pushes to `main` and pull requests. Manual runs check only the Debian package. Only manual runs on `main` in a private repository upload the Debian package for up to one day. On a public repository the workflow never uploads installers or creates releases.
 
 ## Transfers, privacy and removal
 

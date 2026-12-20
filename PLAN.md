@@ -48,4 +48,4 @@
 - 默认测试覆盖文件名和目标路径、来源限制、断点与取消、服务端区间异常、同名文件、磁盘状态、队列锁、并发、交互模型和声明一致性。桌面测试使用合成数据，覆盖登录入口、声明、文件选择、删除确认、网格、长列表、传输筛选、设置、英文和窄窗口。
 - 真实账号验证应只操作单独的新建测试目录。创建真实分享、撤销、转存及交互式扫码不会在 CI 中执行。没有独立账号和明确授权时使用离线测试。
 - `scripts/package-linux.sh` 面向 Ubuntu 24.04 x86_64 构建。需要本机 WebKitGTK 4.1、GTK 3、Ayatana AppIndicator、Secret Service、OpenSSL 3、通知和 xdg-utils。GStreamer 插件决定媒体兼容性。AppImage 仍依赖宿主运行库，跨旧系统部署时须核对 glibc。参阅 [Tauri Linux 发行说明](https://v2.tauri.app/distribute/appimage/)。
-- CI 使用干净检出验证构建。只有在私有仓库的 `main` 分支手动运行时才上传安装包，保留 14 天。工作流不会创建 Release。仅手动版本查询或已开启的更新检查访问 GitHub Releases。
+- CI 在干净检出中检查构建和 APT 安装依赖。手动运行使用 `scripts/package-linux.sh --deb-only`。仅在私有仓库的 `main` 分支手动运行时上传 Deb 包，最多保留一天。公开仓库的工作流不会上传安装包或创建 Release。

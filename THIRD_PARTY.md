@@ -15,7 +15,7 @@ GTK, WebKitGTK, GLib, Ayatana AppIndicator, D-Bus, Secret Service, system OpenSS
 ## Optional command-line tools
 
 - [kuake CLI v1.6.0](https://github.com/zhangjingwei/kuake_cli/releases/tag/v1.6.0) is a separate [AGPL-3.0 project](https://github.com/zhangjingwei/kuake_cli). QuarkLauncher does not relicense or bundle it. `install.sh --with-kuake` can download the upstream Linux amd64 executable directly after the user chooses that option, checking SHA-256 against the pinned value in the script. The local helper receives the current session for uploads or compatibility link resolution.
-- [GitHub CLI](https://github.com/cli/cli) is a separate MIT-licensed tool for optional private release checks. It is not required for local file management.
+- [GitHub CLI](https://github.com/cli/cli) is a separate MIT-licensed tool for optional release checks. It is not required for local file management.
 - Node.js and [Prettier](https://github.com/prettier/prettier) are development tools. The installed app does not start a Node.js runtime.
 
 ## AppImage

@@ -1,6 +1,6 @@
 # QuarkLauncher: A Third-Party Quark Drive Client for Ubuntu
 
-[English](README.en.md) · [使用声明与风险提示](DISCLAIMER.md) · [架构与验收](PLAN.md) · [第三方组件](THIRD_PARTY.md)
+[下载 Ubuntu 安装包](https://github.com/fyan1998/QuarkLauncher/releases/latest) · [English](README.en.md) · [使用声明与风险提示](DISCLAIMER.md) · [架构与验收](PLAN.md) · [第三方组件](THIRD_PARTY.md)
 
 面向 Ubuntu 的非官方夸克网盘桌面工具。使用 Tauri 2、Rust 和 WebKitGTK，支持网页登录、文件管理、传输队列及断点续传。
 
@@ -29,16 +29,21 @@
 
 ## 安装
 
-发行构建面向 Ubuntu 24.04 及更新的兼容 x86_64 桌面。需要 glibc 2.39 或更高、GTK 3、WebKitGTK 4.1 和 OpenSSL 3。优先选用 `.deb` 安装系统依赖。取得可信构建后，在包含两个安装包和校验清单的目录执行以下命令。
+适用于 Ubuntu 24.04 及更新的兼容 x86_64 桌面。下载 [QuarkLauncher 1.0.1 的 .deb 安装包](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.0.1/quarklauncher_1.0.1_amd64.deb)，在文件所在目录计算校验值。
 
 ```bash
-sha256sum -c SHA256SUMS
+sha256sum quarklauncher_1.0.1_amd64.deb
+```
+
+与 [发布页](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.0.1) 中的 SHA-256 一致后，先从托盘退出旧版，再安装并以普通用户身份运行。APT 会处理系统依赖。
+
+```bash
 sudo apt install ./quarklauncher_1.0.1_amd64.deb
 quarklauncher --notice
 quarklauncher
 ```
 
-也可以执行 `chmod +x QuarkLauncher-1.0.1-x86_64.AppImage` 后启动该文件。AppImage 依赖本机的图形与媒体运行库，详见[构建说明](PLAN.md)。无法挂载 FUSE 时，可加 `--appimage-extract-and-run`。请勿使用 root 身份运行应用。
+如果之前用 `./install.sh` 安装过，系统可能仍优先启动 `~/.local/bin/quarklauncher`。使用 `/usr/bin/quarklauncher --version` 核实 Deb 版本，运行 `/usr/bin/quarklauncher` 启动该版本。两种安装方式共享同一用户的账号设置和传输记录。
 
 ## 从源码运行
 
@@ -77,7 +82,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 node --test tests/*.test.js
 npx --yes prettier@3.6.2 --check web tests scripts/*.mjs
 scripts/test-desktop.sh target/previews
-scripts/package-linux.sh
+scripts/package-linux.sh --deb-only
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
@@ -85,9 +90,9 @@ scripts/package-linux.sh
 
 Rust 使用 `rustfmt` 和 `clippy`。网页及测试使用 `.prettierrc.json` 固定格式，可用 `npx --yes prettier@3.6.2 --write web tests scripts/*.mjs` 整理。桌面测试在临时 HOME、D-Bus 和 Xvfb 中运行，只加载 `tests/fixtures/` 合成数据。真实账号测试默认跳过。
 
-`scripts/package-linux.sh` 会重映射编译路径。如果程序仍含本机主目录、源码目录或已配置的工具链与构建目录，脚本会中止。使用自定义 SDK 时，请检查 `pkg-config --variable=libdir x11` 是否指向目标系统的库目录。脚本校验 AppImage 运行时，并逐字节比对两种安装包中的程序后，才将安装包和 `SHA256SUMS` 写入 `dist/`。请只分发本次清单列出的文件。
+`--deb-only` 只构建 Deb 包，跳过 AppImage 运行时下载。省略这个参数会额外构建 AppImage 并校验其运行时。打包时脚本会重映射编译路径，检查程序中是否残留本机主目录、源码目录或已配置的工具链与构建目录。使用自定义 SDK 时，请检查 `pkg-config --variable=libdir x11` 是否指向目标系统的库目录。脚本逐字节比对解包后的程序，检查通过后才把安装包和 `SHA256SUMS` 写入 `dist/`。
 
-GitHub Actions 在推送至 `main` 和拉取请求中构建并验证安装包。只有在私有仓库的 `main` 分支手动运行工作流时才上传安装包，保留 14 天。工作流不会创建 Release。
+GitHub Actions 在推送至 `main` 和拉取请求中验证两种构建，手动运行时只验证 Deb 包。仅在私有仓库的 `main` 分支手动运行时临时上传 Deb 包，最多保留一天。公开仓库的工作流不会上传安装包或创建 Release。
 
 ## 传输与恢复
 

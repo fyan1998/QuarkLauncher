@@ -12,6 +12,9 @@ dist/
 credentials*
 cookies*
 config.json
+accounts.json
+settings.json
+*.external.json
 *.HAR
 *.har
 node_modules/
