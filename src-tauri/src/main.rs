@@ -4,4 +4,5 @@ mod cloud;
 mod common;
 #[cfg(test)]
 mod live;
+mod transfer;
 fn main() {}

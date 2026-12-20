@@ -1875,6 +1875,7 @@ dependencies = [
  "image",
  "keyring",
  "libc",
+ "openssl",
  "parking_lot",
  "reqwest 0.12.28",
  "rusqlite",

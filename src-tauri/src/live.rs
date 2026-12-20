@@ -3,7 +3,7 @@ use crate::{cloud::Quark, common::*};
 use serde_json::Value;
 use std::fs;
 
-fn session() -> Result<Quark> {
+pub(crate) fn session() -> Result<Quark> {
     let raw = fs::read(
         dirs::config_dir()
             .ok_or("config")?

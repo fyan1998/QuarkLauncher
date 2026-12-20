@@ -24,6 +24,7 @@ futures-util = "0.3"
 url = "2"
 uuid = { version = "1", features = ["v4"] }
 sha2 = "0.10"
+openssl = "0.10"
 base64 = "0.22"
 semver = "1"
 libc = "0.2"
@@ -53,4 +54,3 @@ codegen-units = 16
 lto = false
 strip = "symbols"
 opt-level = "s"
-
