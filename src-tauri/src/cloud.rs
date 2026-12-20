@@ -439,18 +439,58 @@ impl Quark {
             .collect()
     }
     pub async fn item_info(&self, fid: &str) -> Result<Item> {
-        let data = self.get("file", &[("fids", valid_id(fid)?)]).await?;
-        let rows = if data["data"].is_array() {
-            &data["data"]
-        } else {
-            &data["data"]["list"]
-        };
-        let mut i = parse_item(&rows[0])?;
+        let data = self
+            .get(
+                "file/info",
+                &[
+                    ("fid", valid_id(fid)?),
+                    ("_fetch_full_path", "1"),
+                    ("need_profile_tags", "1"),
+                ],
+            )
+            .await?;
+        self.parse_info(fid, &data["data"])
+    }
+    fn parse_info(&self, fid: &str, data: &Value) -> Result<Item> {
+        let mut i = parse_item(data)?;
         if i.fid != fid {
             return Err("refresh".into());
         }
+        if let Some(rows) = data["full_path"].as_array() {
+            let mut parent = String::from("0");
+            let mut path = String::new();
+            let mut dirs = vec![];
+            for r in rows {
+                let key = txt(r, "fid");
+                if key == "0" || key == i.fid {
+                    continue;
+                }
+                valid_id(&key)?;
+                let label = txt(r, "file_name");
+                path.push('/');
+                path.push_str(name(&label)?);
+                let mut dir = self.item(&key).unwrap_or_default();
+                dir.fid = key.clone();
+                dir.name = label;
+                dir.path = path.clone();
+                dir.folder = true;
+                dir.parent = parent;
+                dirs.push(dir);
+                parent = key
+            }
+            if parent == i.parent || i.parent.is_empty() {
+                i.parent = parent;
+                i.path = format!("{path}/{}", name(&i.name)?);
+                self.remember(&dirs);
+            }
+        }
         if i.path.is_empty() {
-            i.path = self.item(fid).map(|r| r.path).unwrap_or_default()
+            i.path = self
+                .item(fid)
+                .ok()
+                .filter(|v| v.name == i.name && v.parent == i.parent)
+                .map(|r| r.path)
+                .unwrap_or_default()
         }
         self.remember(std::slice::from_ref(&i));
         Ok(i)
@@ -848,6 +888,15 @@ mod tests {
         assert!(row.folder);
         assert_eq!(row.updated, 1234567890000);
         assert!(!serde_json::to_string(&row).unwrap().contains("sensitive"));
+    }
+    #[test]
+    fn resolves_nested_by_id_and_never_substitutes_the_first_root_entry() {
+        let q = Quark::new("a=test".into()).unwrap();
+        let data = json!({"fid":"file","file_name":"a.bin","pdir_fid":"b","full_path":[{"fid":"0","file_name":"/"},{"fid":"a","file_name":"Alpha"},{"fid":"b","file_name":"Beta"}]});
+        assert!(q.parse_info("other", &data).is_err());
+        let i = q.parse_info("file", &data).unwrap();
+        assert_eq!(i.path, "/Alpha/Beta/a.bin");
+        assert_eq!(q.item("b").unwrap().parent, "a")
     }
     #[test]
     fn matches_prior_account_identifier() {
