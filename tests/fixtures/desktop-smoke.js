@@ -20,15 +20,18 @@
   };
   try {
     await ready('.welcome [data-act=notice]');
-    const checkBrand = () => {
+    const checkBrand = (subtitle) => {
       const label = $('.brand strong');
+      const detail = $('.brand small');
       check(label.textContent === 'QuarkLauncher', 'desktop brand');
+      check(detail.textContent === subtitle, 'desktop subtitle');
+      const limit = $('#sidebar').getBoundingClientRect().right - 5;
       check(
-        label.getBoundingClientRect().right < $('#sidebar').getBoundingClientRect().right - 5,
+        [label, detail].every((el) => el.getBoundingClientRect().right < limit),
         'brand fits sidebar',
       );
     };
-    checkBrand();
+    checkBrand('夸克网盘 第三方工具');
     await screen('welcome');
     click('.welcome [data-act=notice]');
     await ready('#dialog[open].usage-notice article');
@@ -79,6 +82,11 @@
     click('[data-page=transfers]');
     await ready('.job.running');
     await screen('transfers');
+    await call('resize', { width: 890 });
+    await screen('narrow-zh');
+    checkBrand('夸克网盘 第三方工具');
+    await call('resize', { width: 1220 });
+    await wait(240);
     click('[data-act=uploads]');
     check($('.job.paused'), 'uploads tab');
     click('[data-act=downloads]');
@@ -113,7 +121,7 @@
     await screen('dark');
     await call('resize', { width: 890 });
     await screen('narrow');
-    checkBrand();
+    checkBrand('Third-party Quark tool');
     click('[data-page=transfers]');
     await ready('.job');
     await screen('narrow-transfers');

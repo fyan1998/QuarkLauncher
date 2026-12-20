@@ -87,7 +87,7 @@ function chrome() {
   $('#shell').classList.toggle('compact', ui.compact);
   $('#shell').classList.toggle('signed-out', !logged);
   $('#sidebar').innerHTML =
-    `<div class="brand"><img src="icon.svg" alt="" width="37" height="37"><div><strong>QuarkLauncher</strong><small>${t('夸克网盘 · 第三方', 'Unofficial client')}</small></div></div>
+    `<div class="brand"><img src="icon.svg" alt="" width="37" height="37"><div><strong>QuarkLauncher</strong><small>${t('夸克网盘 第三方工具', 'Third-party Quark tool')}</small></div></div>
   <button id="new" data-act="new" title="${t('新建', 'New')}" ${!logged ? 'disabled' : ''}>${icon('add', 19)}<span>${t('新建', 'New')}</span>${icon('down', 16)}</button>
   <nav>
   <div class="nav-group">${t('我的网盘', 'My drive')}</div>
