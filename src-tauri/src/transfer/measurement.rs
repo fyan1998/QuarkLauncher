@@ -62,14 +62,14 @@ async fn measure(
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "requires a running CLI transfer and a matching legacy account manifest"]
 async fn compare_and_verify_resume() -> Result<()> {
-    if std::env::var("I_KUAKE_MEASURE").as_deref() != Ok("read-only") {
+    if std::env::var("QUARKLAUNCHER_MEASURE").as_deref() != Ok("read-only") {
         return Err("explicit consent required".into());
     }
     let cloud = Arc::new(crate::live::session()?);
     let tmp = tempfile::tempdir().map_err(|_| "tmp")?;
     let paths = Paths {
         root: tmp.path().to_owned(),
-        cache: dirs::cache_dir().ok_or("cache")?.join("i-kuake"),
+        cache: dirs::cache_dir().ok_or("cache")?.join("quarklauncher"),
         legacy: dirs::state_dir().ok_or("state")?.join("qingzhou"),
     };
     let mon = external::Monitor::open(&paths, &cloud.account);

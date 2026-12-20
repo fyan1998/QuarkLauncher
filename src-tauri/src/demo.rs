@@ -21,7 +21,7 @@ fn profile() -> Value {
  "profiles":[{"id":"demo","name":"演示用户","member":"SUPER_VIP","used":1_472_120_320_000u64,"total":6_000_000_000_000u64,"source":"keyring","saved":true}]})
 }
 pub fn start(app: &tauri::AppHandle) {
-    if std::env::var_os("I_KUAKE_DEMO").is_none() {
+    if std::env::var_os("QUARKLAUNCHER_DEMO").is_none() {
         return;
     }
     let w = app.get_webview_window("main").unwrap();
@@ -110,7 +110,7 @@ async fn test_login(app: &tauri::AppHandle, cancel: bool) -> Result<Value> {
 }
 async fn screen(w: &WebviewWindow, name: &str) -> Result<()> {
     use gtk::gdk::prelude::WindowExtManual;
-    let Some(target) = std::env::var_os("I_KUAKE_PREVIEWS") else {
+    let Some(target) = std::env::var_os("QUARKLAUNCHER_PREVIEWS") else {
         return Ok(());
     };
     let file = PathBuf::from(target).join(format!("{}.png", valid_id(name)?));

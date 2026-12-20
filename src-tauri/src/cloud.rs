@@ -177,7 +177,7 @@ impl Quark {
             secret: Arc::new(raw),
             http: Client::builder()
                 .user_agent(concat!(
-                    "i-kuake/",
+                    "QuarkLauncher/",
                     env!("CARGO_PKG_VERSION"),
                     " (Unofficial Ubuntu client)"
                 ))

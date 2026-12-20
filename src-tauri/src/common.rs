@@ -11,8 +11,8 @@ use uuid::Uuid;
 
 pub type Result<T> = std::result::Result<T, String>;
 pub const MIB: u64 = 1024 * 1024;
-pub const APP_ID: &str = "io.github.i-kuake.desktop";
-pub const REPO: &str = "fyan1998/i-kuake";
+pub const APP_ID: &str = "io.github.fyan1998.quarklauncher";
+pub const REPO: &str = "fyan1998/QuarkLauncher";
 pub fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -209,10 +209,10 @@ impl Paths {
     pub fn new() -> Result<Self> {
         let home = dirs::home_dir().ok_or("home")?;
         let parent = dirs::state_dir().unwrap_or_else(|| home.join(".local/state"));
-        let root = parent.join("i-kuake");
+        let root = parent.join("quarklauncher");
         let cache = dirs::cache_dir()
             .unwrap_or_else(|| home.join(".cache"))
-            .join("i-kuake");
+            .join("quarklauncher");
         private_dir(&root)?;
         private_dir(&cache)?;
         Ok(Self {
@@ -241,6 +241,27 @@ impl Paths {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn desktop_entry_and_release_source_match_the_packaged_app() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let package: serde_json::Value =
+            serde_json::from_str(include_str!("../../package.json")).unwrap();
+        let desktop = include_str!("../../packaging/io.github.fyan1998.quarklauncher.desktop");
+        assert_eq!(config["identifier"], APP_ID);
+        assert_eq!(config["version"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(config["version"], package["version"]);
+        assert_eq!(package["name"], env!("CARGO_PKG_NAME"));
+        let name = config["productName"].as_str().unwrap();
+        assert_eq!(REPO.split_once('/').unwrap().1, name);
+        assert!(desktop.lines().any(|line| line == format!("Name={name}")));
+        assert!(desktop.lines().any(|line| line == format!("Icon={APP_ID}")));
+        assert!(desktop
+            .lines()
+            .any(|line| line == concat!("Exec=", env!("CARGO_PKG_NAME"))));
+        assert!(include_str!("../../scripts/package-linux.sh")
+            .contains(&format!("https://github.com/{REPO}")));
+    }
     #[test]
     fn rejects_escape_and_symlinks() {
         use std::os::unix::fs::symlink;

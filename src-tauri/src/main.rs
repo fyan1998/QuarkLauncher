@@ -16,7 +16,7 @@ use tauri::{DragDropEvent, Manager, WindowEvent};
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("-V" | "--version") => {
-            println!("i-kuake {}", env!("CARGO_PKG_VERSION"));
+            println!("QuarkLauncher {}", env!("CARGO_PKG_VERSION"));
             return;
         }
         Some("--notice") => {
@@ -28,12 +28,12 @@ fn main() {
         }
         Some("--help" | "-h") => {
             println!(
-                "i-kuake {}\n\
+                "QuarkLauncher {}\n\
                 Independent, free Ubuntu alternative for Quark Drive.\n\
                 Review the notice and confirm platform permissions before use.\n\n\
-                i-kuake [--background | --use-kuake]\n\
-                i-kuake --inspect-cli | --import-cli | --run-queue\n\
-                i-kuake --notice [en] | --version | --help\n\n\
+                quarklauncher [--background | --use-kuake]\n\
+                quarklauncher --inspect-cli | --import-cli | --run-queue\n\
+                quarklauncher --notice [en] | --version | --help\n\n\
                 --use-kuake    Use the local kuake CLI session for this launch\n\
                 --inspect-cli  Verify legacy jobs against the drive, without adding them\n\
                 --import-cli   Import inactive CLI jobs and start the queue\n\
@@ -50,7 +50,7 @@ fn main() {
     let state = match desktop::Desktop::new() {
         Ok(value) => value,
         Err(e) => {
-            eprintln!("i-kuake: {e}");
+            eprintln!("QuarkLauncher: {e}");
             std::process::exit(1)
         }
     };
@@ -93,5 +93,5 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![desktop::rpc])
         .run(tauri::generate_context!())
-        .expect("i-kuake runtime");
+        .expect("QuarkLauncher runtime");
 }

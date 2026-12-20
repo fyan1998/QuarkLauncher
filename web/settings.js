@@ -23,7 +23,10 @@ export function applyTheme() {
   document.documentElement.dataset.theme =
     ui.prefs.theme === 'system' ? (theme.matches ? 'dark' : 'light') : ui.prefs.theme;
   document.documentElement.lang = en() ? 'en' : 'zh-CN';
-  document.title = t('i-kuake · 非官方夸克网盘客户端', 'i-kuake · Unofficial Quark Drive client');
+  document.title = t(
+    'QuarkLauncher · 非官方夸克网盘客户端',
+    'QuarkLauncher · Unofficial Quark Drive client',
+  );
 }
 theme.addEventListener('change', applyTheme);
 const title = (key, name, desc = '') =>
@@ -158,7 +161,7 @@ function account() {
   return `<section class="settings-panel">${title('user', t('账号管理', 'Accounts'), t('每个账号的星标和传输队列独立保存。切换时会先保存当前进度。', 'Each account has its own favorites and transfer queue. Switching saves current progress.'))}
  ${accountCards()}</section>
  <section class="settings-panel">${title('globe', t('关于与更新', 'About & updates'))}
- ${group(`i-kuake v${ui.config.version}`, t('非官方夸克网盘客户端 · MIT 许可', 'Unofficial Quark Drive client · MIT'), button('repo', 'GitHub', 'open', 'outline small'))}
+ ${group(`QuarkLauncher v${ui.config.version}`, t('非官方夸克网盘客户端 · MIT 许可', 'Unofficial Quark Drive client · MIT'), button('repo', 'GitHub', 'open', 'outline small'))}
  ${noticeRow()}
  ${group('kuake CLI', ui.config.cli ? t('上传或兼容取链时，会将当前会话交给本机 kuake 子进程。', 'Uploads and link resolution pass the session to the local kuake process.') : t('未安装，暂时无法上传文件。', 'Missing. Uploads require the CLI.'), `<span class="mini-label">${ui.config.cli ? t('可用', 'Ready') : t('未安装', 'Missing')}</span>`)}
  ${toggle('updates', t('启动时检查新版本', 'Check for updates at launch'), t('通过已登录的 GitHub CLI 查询私有仓库的正式版本，不会自动安装。', 'Check published releases through your signed-in GitHub CLI. No automatic installation.'))}

@@ -497,7 +497,7 @@ pub async fn rpc(
         return Ok(json!(crate::notice::text(&txt(&args, "lang"))));
     }
     #[cfg(feature = "test-ui")]
-    if std::env::var_os("I_KUAKE_DEMO").is_some() {
+    if std::env::var_os("QUARKLAUNCHER_DEMO").is_some() {
         return crate::demo::handle(&window, &cmd, &args).await;
     }
     state.handle(window.app_handle(), &cmd, &args).await

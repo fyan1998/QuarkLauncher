@@ -25,7 +25,14 @@ pub fn present(app: &AppHandle) {
 fn tray(app: &AppHandle, lang: &str) -> tauri::Result<()> {
     let en = lang == "en";
     let item = |key: &str, title: &str| MenuItem::with_id(app, key, title, true, None::<&str>);
-    let show = item("show", if en { "Open i-kuake" } else { "打开 i-kuake" })?;
+    let show = item(
+        "show",
+        if en {
+            "Open QuarkLauncher"
+        } else {
+            "打开 QuarkLauncher"
+        },
+    )?;
     let jobs = item("jobs", if en { "Transfers" } else { "传输中心" })?;
     let quit = item(
         "quit",
@@ -42,7 +49,7 @@ fn tray(app: &AppHandle, lang: &str) -> tauri::Result<()> {
     }
     let mut b = TrayIconBuilder::with_id("main-tray")
         .menu(&menu)
-        .tooltip("i-kuake");
+        .tooltip("QuarkLauncher");
     if let Some(icon) = app.default_window_icon() {
         b = b.icon(icon.clone())
     }
@@ -80,9 +87,9 @@ pub fn notify(en: bool, upload: bool, count: usize) {
     };
     let mut cmd = std::process::Command::new("/usr/bin/notify-send");
     cmd.args([
-        "--app-name=i-kuake",
+        "--app-name=QuarkLauncher",
         "--icon=folder-download",
-        "i-kuake",
+        "QuarkLauncher",
         &label,
     ]);
     launch(cmd)
@@ -246,7 +253,7 @@ fn exec_path(path: &Path) -> Result<String> {
 }
 pub fn autostart(enable: bool) -> Result<()> {
     let dir = dirs::config_dir().ok_or("home")?.join("autostart");
-    let file = dir.join("io.github.i-kuake.desktop");
+    let file = dir.join("io.github.fyan1998.quarklauncher.desktop");
     if !enable {
         if file.is_file() {
             fs::remove_file(file).map_err(|_| "autostart")?
@@ -258,7 +265,7 @@ pub fn autostart(enable: bool) -> Result<()> {
         .map(PathBuf::from)
         .filter(|p| p.is_absolute() && p.is_file())
         .unwrap_or(std::env::current_exe().map_err(|_| "autostart")?);
-    let data=format!("[Desktop Entry]\nType=Application\nName=i-kuake\nExec=\"{}\" --background\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",exec_path(&exe)?);
+    let data=format!("[Desktop Entry]\nType=Application\nName=QuarkLauncher\nExec=\"{}\" --background\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",exec_path(&exe)?);
     atomic_write(&file, data.as_bytes())
 }
 #[cfg(test)]

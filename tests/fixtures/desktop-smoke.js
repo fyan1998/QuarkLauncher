@@ -20,6 +20,15 @@
   };
   try {
     await ready('.welcome [data-act=notice]');
+    const checkBrand = () => {
+      const label = $('.brand strong');
+      check(label.textContent === 'QuarkLauncher', 'desktop brand');
+      check(
+        label.getBoundingClientRect().right < $('#sidebar').getBoundingClientRect().right - 5,
+        'brand fits sidebar',
+      );
+    };
+    checkBrand();
     await screen('welcome');
     click('.welcome [data-act=notice]');
     await ready('#dialog[open].usage-notice article');
@@ -104,6 +113,7 @@
     await screen('dark');
     await call('resize', { width: 890 });
     await screen('narrow');
+    checkBrand();
     click('[data-page=transfers]');
     await ready('.job');
     await screen('narrow-transfers');

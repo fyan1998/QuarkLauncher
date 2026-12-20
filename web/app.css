@@ -394,15 +394,15 @@ button.small svg {
 }
 .brand {
   display: flex;
-  gap: 12px;
+  gap: 9px;
   align-items: center;
-  padding: 21px 11px 24px;
+  padding: 21px 5px 24px;
   white-space: nowrap;
 }
 .brand strong {
   display: block;
-  letter-spacing: -0.5px;
-  font-size: 20px;
+  letter-spacing: -0.55px;
+  font-size: clamp(16px, 1.47vw, 19px);
   font-weight: 700;
   line-height: 1.28;
 }
@@ -1932,6 +1932,18 @@ dialog.preview {
   }
 }
 @media (max-width: 985px) {
+  .brand {
+    gap: 7px;
+    padding-inline: 1px;
+  }
+  .brand img {
+    width: 29px;
+    height: 29px;
+  }
+  .brand strong {
+    font-size: 15px;
+    letter-spacing: -0.45px;
+  }
   :root {
     --sidewidth: 190px;
     --gutter: 18px;

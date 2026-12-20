@@ -1,8 +1,8 @@
 [package]
-name = "i-kuake"
+name = "quarklauncher"
 version = "1.0.0"
-description = "i-kuake · Independent Quark Drive desktop client"
-authors = ["i-kuake contributors"]
+description = "QuarkLauncher · A Third-Party Quark Drive Client for Ubuntu"
+authors = ["QuarkLauncher contributors"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.93"

@@ -1,4 +1,4 @@
-# i-kuake
+# QuarkLauncher: A Third-Party Quark Drive Client for Ubuntu
 
 [English](README.en.md) · [使用声明与风险提示](DISCLAIMER.md) · [架构与验收](PLAN.md) · [第三方组件](THIRD_PARTY.md)
 
@@ -33,16 +33,16 @@
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./i-kuake_1.0.0_amd64.deb
-i-kuake --notice
-i-kuake
+sudo apt install ./quarklauncher_1.0.0_amd64.deb
+quarklauncher --notice
+quarklauncher
 ```
 
-也可以执行 `chmod +x i-kuake-1.0.0-x86_64.AppImage` 后启动该文件。AppImage 依赖本机的图形与媒体运行库，详见[构建说明](PLAN.md)。无法挂载 FUSE 时，可加 `--appimage-extract-and-run`。请勿使用 root 身份运行应用。
+也可以执行 `chmod +x QuarkLauncher-1.0.0-x86_64.AppImage` 后启动该文件。AppImage 依赖本机的图形与媒体运行库，详见[构建说明](PLAN.md)。无法挂载 FUSE 时，可加 `--appimage-extract-and-run`。请勿使用 root 身份运行应用。
 
 ## 从源码运行
 
-源码使用 [Rustup](https://rustup.rs/) 管理 Rust，测试与打包另需 Node.js 22 和 npm。网页资源直接嵌入可执行文件，无需前端开发服务器。先进入 `i-kuake/` 仓库根目录，再按顺序执行。
+源码使用 [Rustup](https://rustup.rs/) 管理 Rust，测试与打包另需 Node.js 22 和 npm。网页资源直接嵌入可执行文件，无需前端开发服务器。先进入 `QuarkLauncher/` 仓库根目录，再按顺序执行。
 
 ```bash
 sudo apt update
@@ -57,16 +57,16 @@ cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknow
 cargo run --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-使用以下命令编译优化版本并安装到当前用户的 `~/.local`，不需要 sudo。`I_KUAKE_PREFIX` 可指定绝对安装目录。
+使用以下命令编译优化版本并安装到当前用户的 `~/.local`，不需要 sudo。`QUARKLAUNCHER_PREFIX` 可指定绝对安装目录。
 
 ```bash
 cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 ./install.sh
-~/.local/bin/i-kuake --version
-~/.local/bin/i-kuake
+~/.local/bin/quarklauncher --version
+~/.local/bin/quarklauncher
 ```
 
-如需上传或兼容取链，可安装独立的 [kuake CLI](https://github.com/zhangjingwei/kuake_cli)。`./install.sh --with-kuake` 会在未检测到已有程序时下载 Linux x86_64 版 v1.6.0 并校验 SHA-256。它不包含在 i-kuake 安装包中。上传及兼容取链时，本机会话会传给该子进程，请先确认您信任它。`./install.sh --binary /绝对路径/i-kuake` 可直接安装已编译的可信程序。
+如需上传或兼容取链，可安装独立的 [kuake CLI](https://github.com/zhangjingwei/kuake_cli)。`./install.sh --with-kuake` 会在未检测到已有程序时下载 Linux x86_64 版 v1.6.0 并校验 SHA-256。它不包含在 QuarkLauncher 安装包中。上传及兼容取链时，本机会话会传给该子进程，请先确认您信任它。`./install.sh --binary /绝对路径/quarklauncher` 可直接安装已编译的可信程序。
 
 ## 测试与打包
 
@@ -90,17 +90,17 @@ Rust 使用 `rustfmt` 和 `clippy`。网页及测试使用 `.prettierrc.json` �
 - 默认智能模式最多同时处理 4 个文件，每个文件最多 8 路，单段 8 MiB。总连接上限 32。智能模式从少量连接开始，按实际吞吐调整，服务繁忙时退让。增加连接不保证提速，平台权益与规则继续适用。
 - 在目标目录写入临时文件，先同步到磁盘再记录断点。重启恢复未暂停的任务，缺失范围重新请求。完成时核对长度，服务端提供适用的 MD5 时还会核对内容摘要。请使用支持硬链接的本地文件系统。
 - 「清除已完成」仅清记录。「移除任务」会删除该任务未完成的本机临时文件，需先暂停并确认。不要单独移动队列或临时文件。上传中断后的续传能力取决于独立 CLI 与服务端。
-- 命令行 `i-kuake --help` 列出队列和迁移入口。使用前先阅读[迁移条件和限制](PLAN.md#导入既有下载)。
+- 命令行 `quarklauncher --help` 列出队列和迁移入口。使用前先阅读[迁移条件和限制](PLAN.md#导入既有下载)。
 
 ## 隐私、更新和卸载
 
 网页会话优先保存在系统密钥环，密钥环不可用时只保留到应用退出。选择本机 CLI 会话会使用已有的 `~/.config/kuake/credentials.json`。移除本机账号不会清除外部 CLI 的凭据，也不会注销服务端的其他登录。
 
-队列、星标、账号显示信息及设置保存在 `~/.local/state/i-kuake/`，缩略图缓存在 `~/.cache/i-kuake/`。支持 XDG 目录变量。上述内容和下载目标可能包含个人信息，切勿提交到 Git。视频预览使用仅监听本机的临时地址。
+队列、星标、账号显示信息及设置保存在 `~/.local/state/quarklauncher/`，缩略图缓存在 `~/.cache/quarklauncher/`。支持 XDG 目录变量。上述内容和下载目标可能包含个人信息，切勿提交到 Git。视频预览使用仅监听本机的临时地址。
 
-启动时检查更新默认关闭。手动或启用后通过已登录且具有仓库读取权限的 `gh` 查询 `fyan1998/i-kuake` 的正式版本，不自动安装。GitHub 登录与网盘登录相互独立。
+启动时检查更新默认关闭。手动或启用后通过已登录且具有仓库读取权限的 `gh` 查询 `fyan1998/QuarkLauncher` 的正式版本，不自动安装。GitHub 登录与网盘登录相互独立。
 
-卸载前先关闭自启动，在应用中移除需要清除的账号，再从托盘退出。Deb 包可以用 `sudo apt remove i-kuake` 卸载。AppImage 删除其文件即可。用户级安装可以将 `~/.local/bin/i-kuake`、`~/.local/opt/i-kuake`、`~/.local/share/applications/io.github.i-kuake.desktop` 以及 `~/.local/share/icons/hicolor/` 下三种尺寸的 `apps/io.github.i-kuake.png` 移入废纸篓。队列、缓存、独立 CLI 和个人文件会保留。
+卸载前先关闭自启动，在应用中移除需要清除的账号，再从托盘退出。Deb 包可以用 `sudo apt remove quarklauncher` 卸载。AppImage 删除其文件即可。用户级安装可以将 `~/.local/bin/quarklauncher`、`~/.local/opt/quarklauncher`、`~/.local/share/applications/io.github.fyan1998.quarklauncher.desktop` 以及 `~/.local/share/icons/hicolor/` 下三种尺寸的 `apps/io.github.fyan1998.quarklauncher.png` 移入废纸篓。队列、缓存、独立 CLI 和个人文件会保留。
 
 ## 许可与反馈
 

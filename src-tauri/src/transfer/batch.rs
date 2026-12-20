@@ -20,7 +20,7 @@ pub fn invoke() -> bool {
         .map_err(|_| "runtime".to_string())
         .and_then(|rt| rt.block_on(run(&action)));
     if let Err(e) = result {
-        eprintln!("i-kuake: {e}");
+        eprintln!("QuarkLauncher: {e}");
         std::process::exit(1)
     }
     true

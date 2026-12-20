@@ -1,4 +1,4 @@
-name: Linux desktop
+name: QuarkLauncher · Linux
 
 on:
   push:
@@ -58,13 +58,13 @@ jobs:
         run: |
           scripts/package-linux.sh
           install_root="$RUNNER_TEMP/user install"
-          I_KUAKE_PREFIX="$install_root" ./install.sh --binary "$PWD/src-tauri/target/release/i-kuake"
-          desktop-file-validate "$install_root/share/applications/io.github.i-kuake.desktop"
-          "$install_root/bin/i-kuake" --notice en | cmp - DISCLAIMER.en.md
+          QUARKLAUNCHER_PREFIX="$install_root" ./install.sh --binary "$PWD/src-tauri/target/release/quarklauncher"
+          desktop-file-validate "$install_root/share/applications/io.github.fyan1998.quarklauncher.desktop"
+          "$install_root/bin/quarklauncher" --notice en | cmp - DISCLAIMER.en.md
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
         with:
-          name: i-kuake-linux-amd64
+          name: QuarkLauncher-linux-amd64
           path: |
             dist/*.deb
             dist/*.AppImage

@@ -27,7 +27,7 @@ async fn live_read_only() -> Result<()> {
     let _ = q.shares().await.map_err(|e| format!("shares {e}"))?;
     let _ = q.trash().await.map_err(|e| format!("trash {e}"))?;
     let _ = q
-        .search("i-kuake-qa")
+        .search("QuarkLauncher-qa")
         .await
         .map_err(|e| format!("search {e}"))?;
     if let Some(root) = roots.first() {
@@ -52,7 +52,7 @@ async fn find(q: &Quark, parent: &str, title: &str) -> Result<Item> {
 async fn scratch(q: &Quark, root: &Item) -> Result<()> {
     let dir = tempfile::tempdir().map_err(|_| "temp")?;
     let local = dir.path().join("sample.txt");
-    let sample = b"i-kuake upload and download test.\n";
+    let sample = b"QuarkLauncher upload and download test.\n";
     fs::write(&local, sample).map_err(|_| "temp")?;
     let dest = format!("/{}/sample.txt", root.name);
     if q.upload(&local, &dest, 2, |_| {}).await? {
@@ -115,11 +115,11 @@ async fn scratch(q: &Quark, root: &Item) -> Result<()> {
 #[tokio::test]
 #[ignore = "creates a temporary folder and moves only those test files to trash"]
 async fn live_scratch_directory() -> Result<()> {
-    if std::env::var("I_KUAKE_WRITE_TEST").as_deref() != Ok("temporary-folder") {
+    if std::env::var("QUARKLAUNCHER_WRITE_TEST").as_deref() != Ok("temporary-folder") {
         return Err("explicit consent required".into());
     }
     let q = session()?;
-    let title = format!("i-kuake-qa-{}", id());
+    let title = format!("QuarkLauncher-qa-{}", id());
     if q.list("0").await?.iter().any(|i| i.name == title) {
         return Err("conflict".into());
     }

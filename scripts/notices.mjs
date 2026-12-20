@@ -9,7 +9,7 @@ const names = new Set(
     .map((s) => s.split(' ').slice(0, 2).join(' ')),
 );
 const lines = [
-  'i-kuake — third-party licenses',
+  'QuarkLauncher — third-party licenses',
   'Dependency names, versions, source links and license texts.',
   '',
 ];

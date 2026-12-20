@@ -316,7 +316,7 @@ fn legacy_progress_ignores_sparse_length_and_does_not_count_managed_files_twice(
     let paths = Paths {
         root: p.to_owned(),
         legacy: p.to_owned(),
-        cache: p.join("i-kuake"),
+        cache: p.join("quarklauncher"),
     };
     let base = p.join("group");
     fs::create_dir(&base).unwrap();

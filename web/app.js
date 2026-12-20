@@ -87,7 +87,7 @@ function chrome() {
   $('#shell').classList.toggle('compact', ui.compact);
   $('#shell').classList.toggle('signed-out', !logged);
   $('#sidebar').innerHTML =
-    `<div class="brand"><img src="icon.svg" alt="" width="37" height="37"><div><strong>i-kuake</strong><small>${t('夸克网盘 · 第三方', 'Unofficial client')}</small></div></div>
+    `<div class="brand"><img src="icon.svg" alt="" width="37" height="37"><div><strong>QuarkLauncher</strong><small>${t('夸克网盘 · 第三方', 'Unofficial client')}</small></div></div>
   <button id="new" data-act="new" title="${t('新建', 'New')}" ${!logged ? 'disabled' : ''}>${icon('add', 19)}<span>${t('新建', 'New')}</span>${icon('down', 16)}</button>
   <nav>
   <div class="nav-group">${t('我的网盘', 'My drive')}</div>
@@ -170,7 +170,7 @@ function showWelcome(problem = '') {
   $('#main').className = 'welcome';
   $('#main').innerHTML =
     `<section><img src="icon.svg" width="64" height="64" alt=""><h1>${t('登录夸克网盘', 'Sign in to Quark Drive')}</h1>
- <p>${t('在夸克官方页面登录后，自动返回 i-kuake。', 'Sign in on the official Quark page. You’ll return to i-kuake automatically.')}</p>
+ <p>${t('在夸克官方页面登录后，自动返回 QuarkLauncher。', 'Sign in on the official Quark page. You’ll return to QuarkLauncher automatically.')}</p>
  ${problem ? `<p class="red">${h(problem)}</p>` : ''}
  ${button('login', t('打开网页登录', 'Open web sign-in'), 'globe', 'primary large')}
  ${ui.config.cliSession ? button('connect', t('使用本机 kuake 会话', 'Use local kuake session'), 'user', 'outline large', attr('id', 'cli')) : ''}
@@ -312,7 +312,7 @@ async function handle(el) {
       modal(
         t('账号管理', 'Accounts'),
         accountCards() +
-          `<div class="row account-tail">${button('account-settings', t('账号与更新', 'Accounts & updates'), 'settings', 'ghost') + button('quit', t('退出应用', 'Quit i-kuake'), 'exit', 'ghost')}</div>`,
+          `<div class="row account-tail">${button('account-settings', t('账号与更新', 'Accounts & updates'), 'settings', 'ghost') + button('quit', t('退出应用', 'Quit QuarkLauncher'), 'exit', 'ghost')}</div>`,
       );
       break;
     case 'quit':
@@ -621,7 +621,7 @@ start().catch((e) => {
   $('#main').innerHTML = empty(
     'warning',
     errorMessage(e),
-    t('请重新打开 i-kuake', 'Reopen i-kuake'),
+    t('请重新打开 QuarkLauncher', 'Reopen QuarkLauncher'),
   );
   console.error('Startup failed', String(e).slice(0, 100));
 });

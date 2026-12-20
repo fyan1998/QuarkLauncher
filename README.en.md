@@ -1,4 +1,4 @@
-# i-kuake
+# QuarkLauncher: A Third-Party Quark Drive Client for Ubuntu
 
 [简体中文](README.md) · [Usage notice](DISCLAIMER.en.md) · [Design and testing](PLAN.md) · [Third-party components](THIRD_PARTY.md)
 
@@ -26,16 +26,16 @@ Target platform is Ubuntu 24.04 or newer compatible x86_64 desktops, with glibc 
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./i-kuake_1.0.0_amd64.deb
-i-kuake --notice en
-i-kuake
+sudo apt install ./quarklauncher_1.0.0_amd64.deb
+quarklauncher --notice en
+quarklauncher
 ```
 
-The alternative AppImage needs the host GUI and media libraries. Run `chmod +x i-kuake-1.0.0-x86_64.AppImage` and launch it. If FUSE is unavailable, use `--appimage-extract-and-run`.
+The alternative AppImage needs the host GUI and media libraries. Run `chmod +x QuarkLauncher-1.0.0-x86_64.AppImage` and launch it. If FUSE is unavailable, use `--appimage-extract-and-run`.
 
 ## Build from source
 
-Install [Rustup](https://rustup.rs/), Node.js 22 and npm. The UI ships as static assets embedded in the Rust executable. Run all commands in the `i-kuake/` repository root.
+Install [Rustup](https://rustup.rs/), Node.js 22 and npm. The UI ships as static assets embedded in the Rust executable. Run all commands in the `QuarkLauncher/` repository root.
 
 ```bash
 sudo apt update
@@ -50,11 +50,11 @@ cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknow
 cargo run --locked --manifest-path src-tauri/Cargo.toml
 cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 ./install.sh
-~/.local/bin/i-kuake --version
-~/.local/bin/i-kuake
+~/.local/bin/quarklauncher --version
+~/.local/bin/quarklauncher
 ```
 
-The installer defaults to `~/.local`. Set `I_KUAKE_PREFIX` to an absolute path for a custom install or use `./install.sh --binary /absolute/path/to/i-kuake` with a trusted local build.
+The installer defaults to `~/.local`. Set `QUARKLAUNCHER_PREFIX` to an absolute path for a custom install or use `./install.sh --binary /absolute/path/to/quarklauncher` with a trusted local build.
 
 For uploads and compatibility link resolution, `./install.sh --with-kuake` optionally downloads and verifies the standalone [kuake CLI](https://github.com/zhangjingwei/kuake_cli) v1.6.0 for Linux amd64 if missing. It is not bundled. Those actions pass your current session to that local process. Use a trusted binary.
 
@@ -79,10 +79,10 @@ Use `rustfmt` and `clippy` for Rust. Prettier reads `.prettierrc.json`. To apply
 
 - Adaptive mode starts with up to four connections and measures throughput. The default maxima are 4 files, 8 connections per file and 32 total with 8 MiB blocks. Busy responses reduce concurrency. Account limits apply. Higher concurrency does not guarantee higher speed.
 - Download checkpoints record flushed byte ranges in SQLite. Existing files are preserved. Finishing checks file length and MD5 when a supported server digest exists. Use a local filesystem that supports hard links. Clearing finished records keeps files. Removing an unfinished task deletes its own partial file after confirmation. Upload recovery depends on the CLI and service.
-- Run `i-kuake --help` for queue controls. Legacy import needs an account-specific manifest and stopped writers. `--inspect-cli` checks the manifest using your account without adding jobs. `--import-cli` copies verified prefixes, retains old caches and starts downloads. `--run-queue` uses the selected profile. Do not run competing writers.
-- Web sessions use the system keyring when available and otherwise stay in memory. The CLI has separate credentials in `~/.config/kuake/credentials.json`. Removing an account from the desktop does not revoke other sessions or erase external credentials. Profile metadata, queues and local stars are under `~/.local/state/i-kuake/`. Thumbnail cache is under `~/.cache/i-kuake/`. XDG directory overrides are honored. Video previews use temporary loopback URLs.
-- Startup update checks are disabled by default. Optional checks use an authenticated `gh` with read access to `fyan1998/i-kuake` and only report stable releases. There is no automatic installation.
-- Disable autostart, remove stored accounts as needed, then quit before uninstalling. Run `sudo apt remove i-kuake` for the Debian package, or remove the AppImage. For the user install, move `~/.local/bin/i-kuake`, `~/.local/opt/i-kuake`, `~/.local/share/applications/io.github.i-kuake.desktop` and the three `apps/io.github.i-kuake.png` icons under `~/.local/share/icons/hicolor/` to the trash. This preserves data, queues and the separate CLI.
+- Run `quarklauncher --help` for queue controls. Legacy import needs an account-specific manifest and stopped writers. `--inspect-cli` checks the manifest using your account without adding jobs. `--import-cli` copies verified prefixes, retains old caches and starts downloads. `--run-queue` uses the selected profile. Do not run competing writers.
+- Web sessions use the system keyring when available and otherwise stay in memory. The CLI has separate credentials in `~/.config/kuake/credentials.json`. Removing an account from the desktop does not revoke other sessions or erase external credentials. Profile metadata, queues and local stars are under `~/.local/state/quarklauncher/`. Thumbnail cache is under `~/.cache/quarklauncher/`. XDG directory overrides are honored. Video previews use temporary loopback URLs.
+- Startup update checks are disabled by default. Optional checks use an authenticated `gh` with read access to `fyan1998/QuarkLauncher` and only report stable releases. There is no automatic installation.
+- Disable autostart, remove stored accounts as needed, then quit before uninstalling. Run `sudo apt remove quarklauncher` for the Debian package, or remove the AppImage. For the user install, move `~/.local/bin/quarklauncher`, `~/.local/opt/quarklauncher`, `~/.local/share/applications/io.github.fyan1998.quarklauncher.desktop` and the three `apps/io.github.fyan1998.quarklauncher.png` icons under `~/.local/share/icons/hicolor/` to the trash. This preserves data, queues and the separate CLI.
 
 ## License and reporting
 

@@ -377,8 +377,8 @@ export async function transferAction(cmd, el) {
       confirm(
         t('移除未完成任务', 'Remove unfinished transfers'),
         t(
-          '会删除所选任务的 i-kuake 临时分段。已完成文件、上传源文件和旧客户端缓存均会保留。',
-          'This deletes the selected i-kuake partial files. Completed files, upload sources and external caches are preserved.',
+          '会删除所选任务的 QuarkLauncher 临时分段。已完成文件、上传源文件和旧客户端缓存均会保留。',
+          'This deletes the selected QuarkLauncher partial files. Completed files, upload sources and external caches are preserved.',
         ),
         actions().remove,
         () => control('remove', items),

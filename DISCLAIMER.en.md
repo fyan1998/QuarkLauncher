@@ -1,6 +1,6 @@
-# i-kuake usage notice and risks
+# QuarkLauncher usage notice and risks
 
-i-kuake is an independent, unofficial desktop tool offered free of charge by its maintainers. It is intended only as a temporary alternative when Quark Drive has no official desktop client for your version of Ubuntu. Please prefer a compatible official client when available. You can also use the official web app.
+QuarkLauncher is an independent, unofficial desktop tool offered free of charge by its maintainers. It is intended only as a temporary alternative when Quark Drive has no official desktop client for your version of Ubuntu. Please prefer a compatible official client when available. You can also use the official web app.
 
 ## Independence and fees
 

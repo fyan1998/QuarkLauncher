@@ -2,15 +2,15 @@
 # Confine the entire smoke test to a temporary desktop and synthetic profile.
 set -eu
 cd "$(dirname "$0")/.."
-export I_KUAKE_DEMO=1
-bin="${CARGO_TARGET_DIR:-$PWD/src-tauri/target}/debug/i-kuake"
+export QUARKLAUNCHER_DEMO=1
+bin="${CARGO_TARGET_DIR:-$PWD/src-tauri/target}/debug/quarklauncher"
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
     cargo build --locked --manifest-path src-tauri/Cargo.toml --features test-ui
 fi
 if [ -n "${1:-}" ]; then
     mkdir -p "$1"
-    I_KUAKE_PREVIEWS="$(cd "$1" && pwd)"
-    export I_KUAKE_PREVIEWS
+    QUARKLAUNCHER_PREVIEWS="$(cd "$1" && pwd)"
+    export QUARKLAUNCHER_PREVIEWS
 fi
 scratch="$(mktemp -d)"
 trap 'rm -rf -- "$scratch"' EXIT

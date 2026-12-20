@@ -97,7 +97,7 @@ impl Job {
     }
     fn temporary(&self) -> PathBuf {
         self.path()
-            .with_file_name(format!(".i-kuake-{}.part", self.id))
+            .with_file_name(format!(".quarklauncher-{}.part", self.id))
     }
     fn check(&self) -> Result<()> {
         if !self.base.is_absolute()

@@ -1,5 +1,5 @@
 //! Read-only discovery. A handoff is an explicit import of verified data;
-//! i-kuake never stops another process, removes its cache or executes a script.
+//! QuarkLauncher never stops another process, removes its cache or executes a script.
 use super::*;
 use serde::Deserialize;
 use std::os::unix::fs::MetadataExt;

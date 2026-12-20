@@ -1,16 +1,16 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=i-kuake
+Name=QuarkLauncher
 GenericName=Unofficial Quark Drive client
 GenericName[zh_CN]=非官方夸克网盘客户端
 Comment=Browse Quark Drive and manage resumable transfers
 Comment[zh_CN]=浏览夸克网盘并管理文件传输
-Exec=i-kuake
-Icon=io.github.i-kuake
+Exec=quarklauncher
+Icon=io.github.fyan1998.quarklauncher
 Terminal=false
 StartupNotify=true
-StartupWMClass=i-kuake
+StartupWMClass=quarklauncher
 Categories=Network;FileTransfer;
 Keywords=Quark;Drive;Files;Download;
 Keywords[zh_CN]=夸克;网盘;下载;上传;
