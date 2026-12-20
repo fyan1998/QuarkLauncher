@@ -1,0 +1,99 @@
+[
+  {
+    "service": "drive",
+    "path": "share",
+    "body": {
+      "fid_list": ["example-file"],
+      "title": "Example.txt",
+      "url_type": 2,
+      "expired_type": 3,
+      "passcode": "A0bc"
+    },
+    "response": {
+      "code": 0,
+      "data": {
+        "task_id": "example-task",
+        "task_sync": false
+      }
+    }
+  },
+  {
+    "service": "drive",
+    "path": "task",
+    "query": [
+      ["task_id", "example-task"],
+      ["retry_index", "0"]
+    ],
+    "response": {
+      "code": 0,
+      "data": {
+        "status": 2,
+        "task_resp": {
+          "data": {
+            "share_id": "example-share"
+          }
+        }
+      }
+    }
+  },
+  {
+    "service": "drive",
+    "path": "share/password",
+    "body": {
+      "share_id": "example-share"
+    },
+    "response": {
+      "code": 0,
+      "data": {
+        "share_url": "https://pan.quark.cn/s/example-link",
+        "passcode": "A0bc",
+        "redacted": "not for IPC"
+      }
+    }
+  },
+  {
+    "service": "share",
+    "path": "share/sharepage/token",
+    "body": {
+      "pwd_id": "example-link",
+      "passcode": "A0bc",
+      "support_visit_limit_private_share": true
+    },
+    "response": {
+      "code": 0,
+      "data": {
+        "stoken": "synthetic-transfer"
+      }
+    }
+  },
+  {
+    "service": "drive",
+    "path": "share/sharepage/save",
+    "body": {
+      "pwd_id": "example-link",
+      "stoken": "synthetic-transfer",
+      "fid_list": [],
+      "share_token_list": [],
+      "pdir_fid": "0",
+      "to_pdir_fid": "target",
+      "pdir_save_all": true,
+      "exclude_fids": [],
+      "scene": "link"
+    },
+    "response": {
+      "code": 0,
+      "data": {}
+    }
+  },
+  {
+    "service": "drive",
+    "path": "share/delete",
+    "body": {
+      "share_ids": ["example-share"]
+    },
+    "response": {
+      "code": 0,
+      "data": {}
+    }
+  }
+]

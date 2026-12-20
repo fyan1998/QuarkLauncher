@@ -185,6 +185,10 @@ export function errorMessage(error) {
       '文件名不能为空，不能含有斜杠或控制字符。',
       'Use a valid name without slashes or control characters.',
     ],
+    'share-protection': [
+      '分享可能已创建，但网盘未确认提取码。请立即在「我的分享」中核对，必要时取消分享。',
+      'The share may exist without a confirmed passcode. Review My shares now and revoke it if needed.',
+    ],
     'invalid-share': [
       '请输入有效的夸克分享链接和 4 位字母或数字提取码（如有）。',
       'Enter a Quark share link and, if needed, a four-character alphanumeric code.',

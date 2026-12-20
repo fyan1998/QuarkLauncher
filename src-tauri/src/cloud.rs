@@ -136,6 +136,8 @@ pub struct Quark {
     http: Client,
     pub known: Arc<RwLock<HashMap<String, Item>>>,
     thumbnails: Arc<RwLock<HashMap<String, Url>>>,
+    #[cfg(test)]
+    mock: Option<Arc<parking_lot::Mutex<std::collections::VecDeque<Value>>>>,
 }
 fn validate_response(v: &Value) -> Result<()> {
     let code = txt(v, "code");
@@ -189,6 +191,8 @@ impl Quark {
                 .map_err(|_| "network")?,
             known: Default::default(),
             thumbnails: Default::default(),
+            #[cfg(test)]
+            mock: None,
         })
     }
     fn header(&self) -> HeaderValue {
@@ -203,6 +207,24 @@ impl Quark {
         query: &[(&str, &str)],
         body: Option<Value>,
     ) -> Result<Value> {
+        #[cfg(test)]
+        if let Some(mock) = &self.mock {
+            let entry = mock.lock().pop_front().expect("unexpected mock request");
+            let service = match base {
+                API => "drive",
+                SHARE => "share",
+                PAN => "account",
+                _ => panic!("unexpected service"),
+            };
+            assert_eq!(entry["service"], service);
+            assert_eq!(entry["path"], path);
+            assert_eq!(entry["body"], json!(body));
+            if !entry["query"].is_null() {
+                assert_eq!(entry["query"], json!(query));
+            }
+            validate_response(&entry["response"])?;
+            return Ok(entry["response"].clone());
+        }
         let url = format!("{base}/{path}");
         let write = body.is_some();
         let mut req = match body {
@@ -695,7 +717,9 @@ impl Quark {
             return Err("selection".into());
         }
         for i in ids {
-            valid_id(i)?;
+            if valid_id(i)? == "0" {
+                return Err("selection".into());
+            }
         }
         let expiry = match days {
             0 => 1,
@@ -719,7 +743,13 @@ impl Quark {
         if sid.is_empty() {
             return Err("uncertain".into());
         }
-        self.share_url(&sid).await.map_err(|_| "uncertain".into())
+        let link = self.share_url(&sid).await.map_err(|_| "uncertain")?;
+        if !code.is_empty() && txt(&link, "code").is_empty() {
+            // The server may have created the share already. Never advertise
+            // a link as protected if the response did not confirm a code.
+            return Err("share-protection".into());
+        }
+        Ok(link)
     }
     pub async fn save_share(&self, link: &str, code: &str, dest: &str) -> Result<()> {
         let pwd = parse_share(link)?;
@@ -737,7 +767,10 @@ impl Quark {
                 ),
             )
             .await?;
-        let token = data["data"]["stoken"].as_str().ok_or("invalid-share")?;
+        let token = data["data"]["stoken"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .ok_or("invalid-share")?;
         self.post("share/sharepage/save",json!({"pwd_id":pwd,"stoken":token,"fid_list":[],"share_token_list":[],"pdir_fid":"0","to_pdir_fid":dest,"pdir_save_all":true,"exclude_fids":[],"scene":"link"})).await?;
         Ok(())
     }
@@ -937,6 +970,65 @@ mod tests {
             "https"
         );
         assert!(delivery_url("http://example.com/file").is_err());
+    }
+    fn mock_drive(data: &str) -> Quark {
+        let mut client = Quark::new("mock=session".into()).unwrap();
+        client.mock = Some(Arc::new(parking_lot::Mutex::new(
+            serde_json::from_str(data).unwrap(),
+        )));
+        client
+    }
+    #[tokio::test]
+    async fn share_create_lookup_save_and_revoke_only_use_expected_fields() {
+        let q = mock_drive(include_str!("../../tests/fixtures/shares.json"));
+        let share = q
+            .share(&["example-file".into()], "Example.txt", 7, "A0bc")
+            .await
+            .unwrap();
+        assert_eq!(
+            share,
+            json!({"id":"example-share","url":"https://pan.quark.cn/s/example-link","code":"A0bc"})
+        );
+        q.save_share(share["url"].as_str().unwrap(), "A0bc", "target")
+            .await
+            .unwrap();
+        q.mutate("revoke", &["example-share".into()], "", "")
+            .await
+            .unwrap();
+        assert!(q.mock.unwrap().lock().is_empty());
+    }
+    #[tokio::test]
+    async fn invalid_share_inputs_never_reach_the_service() {
+        let q = mock_drive("[]");
+        for (id, days, code) in [
+            ("file", 14, ""),
+            ("file", 7, "test+"),
+            ("0", 7, ""),
+            ("file", 7, "!!12"),
+        ] {
+            assert!(q.share(&[id.into()], "File", days, code).await.is_err());
+        }
+        assert!(q
+            .save_share("https://example.com/s/untrusted", "", "0")
+            .await
+            .is_err());
+        assert!(q
+            .save_share("https://pan.quark.cn/s/example", "bad", "0")
+            .await
+            .is_err());
+    }
+    #[tokio::test]
+    async fn missing_code_does_not_report_a_protected_share() {
+        let mut steps: Vec<Value> =
+            serde_json::from_str(include_str!("../../tests/fixtures/shares.json")).unwrap();
+        steps[2]["response"]["data"]["passcode"] = Value::Null;
+        let q = mock_drive(&json!(steps).to_string());
+        assert_eq!(
+            q.share(&["example-file".into()], "Example.txt", 7, "A0bc")
+                .await
+                .unwrap_err(),
+            "share-protection"
+        );
     }
     #[test]
     fn share_links_are_not_open_redirects() {
