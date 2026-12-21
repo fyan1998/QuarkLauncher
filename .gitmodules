@@ -1,0 +1,3 @@
+[submodule "third_party/kuake_cli"]
+	path = third_party/kuake_cli
+	url = https://github.com/zhangjingwei/kuake_cli.git
