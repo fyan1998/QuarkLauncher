@@ -17,7 +17,7 @@ fn settings() -> &'static Mutex<Settings> {
     })
 }
 fn profile() -> Value {
-    json!({"active":"demo","version":env!("CARGO_PKG_VERSION"),"settings":settings().lock().clone(),"space":260_181_222_400u64,"cli":true,"cliSession":true,"repository":REPO,
+    json!({"active":"demo","version":env!("CARGO_PKG_VERSION"),"settings":settings().lock().clone(),"space":260_181_222_400u64,"cli":crate::kuake::available(),"cliVersion":crate::kuake::VERSION,"cliSession":true,"repository":REPO,
  "profiles":[{"id":"demo","name":"演示用户","member":"SUPER_VIP","used":1_472_120_320_000u64,"total":6_000_000_000_000u64,"source":"keyring","saved":true}]})
 }
 pub fn start(app: &tauri::AppHandle) {

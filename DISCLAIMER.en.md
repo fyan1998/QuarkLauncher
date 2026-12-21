@@ -16,13 +16,13 @@ Use only accounts and files you have permission to access. Respect copyright, pr
 
 ## Accounts, data and risks
 
-Web sign-in uses a separate window. The app uses a local session to access your drive and prefers the system keyring for web sessions. Choosing a local kuake session reads its saved credentials. Uploads and compatibility link requests pass the current session to a local kuake subprocess. Use trusted software and never share cookies, tokens or screenshots containing credentials.
+Web sign-in uses a separate window. The app uses a local session to access your drive and prefers the system keyring for web sessions. Choosing a local kuake session reads its saved credentials. Uploads and fallback link requests pass the current session to the bundled kuake subprocess. Use trusted software and never share cookies, tokens or screenshots containing credentials.
 
 Changes to the service, its rules or your connection may interrupt transfers, limit your account or cause data loss. Keep independent backups and review targets and permissions before deleting, moving or sharing files.
 
 ## License, liability and feedback
 
-The original project code is licensed under MIT. The intended use and free distribution by the maintainers impose no additional restrictions on that license and grant no rights to third-party services, trademarks or content. Third-party components retain their own licenses.
+The original project code is licensed under MIT. The intended use and free distribution by the maintainers impose no additional restrictions on that license and grant no rights to third-party services, trademarks or content. Third-party components retain their own licenses. The bundled kuake CLI is distributed under AGPL-3.0 with its corresponding source and license text.
 
 To the extent permitted by applicable law, the software is provided as is, without a guarantee of continuous availability, accuracy or fitness for a particular purpose. This notice does not exclude or limit any liability that cannot lawfully be excluded or limited.
 

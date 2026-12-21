@@ -5,6 +5,7 @@ mod common;
 #[cfg(feature = "test-ui")]
 mod demo;
 mod desktop;
+mod kuake;
 #[cfg(test)]
 mod live;
 mod media;
@@ -17,6 +18,14 @@ fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("-V" | "--version") => {
             println!("QuarkLauncher {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Some("--kuake-version") => {
+            if kuake::check_version().is_err() {
+                eprintln!("Bundled kuake CLI unavailable or invalid. Reinstall QuarkLauncher.");
+                std::process::exit(1);
+            }
+            println!("kuake {}", kuake::VERSION);
             return;
         }
         Some("--notice") => {
@@ -33,7 +42,8 @@ fn main() {
                 Review the notice and confirm platform permissions before use.\n\n\
                 quarklauncher [--background | --use-kuake]\n\
                 quarklauncher --inspect-cli | --import-cli | --run-queue\n\
-                quarklauncher --notice [en] | --version | --help\n\n\
+                quarklauncher --notice [en] | --version | --kuake-version | --help\n\n\
+                --kuake-version  Verify the bundled CLI offline and report its version\n\
                 --use-kuake    Use the local kuake CLI session for this launch\n\
                 --inspect-cli  Verify legacy jobs against the drive, without adding them\n\
                 --import-cli   Import inactive CLI jobs and start the queue\n\

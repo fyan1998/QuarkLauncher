@@ -2,7 +2,7 @@
 //! command is pinned to the account that initiated the interaction.
 use crate::{
     auth::{self, Accounts, Verified},
-    cloud::{self, txt, Quark},
+    cloud::{txt, Quark},
     common::*,
     media::Player,
     native,
@@ -122,7 +122,10 @@ impl Desktop {
         let prefs = self.settings.read().clone();
         let users = self.accounts.lock().clone();
         let active = self.connection.read().as_ref().map(|c| c.q.account.clone());
-        json!({"version":env!("CARGO_PKG_VERSION"),"repository":REPO,"cli":cloud::cli_available(),"cliSession":auth::cli_session_available(),"profiles":users.profiles,"active":active,"settings":prefs,"space":space(&prefs.folder)})
+        json!({"version":env!("CARGO_PKG_VERSION"),"repository":REPO,
+            "cli":crate::kuake::available(),"cliVersion":crate::kuake::VERSION,
+            "cliSession":auth::cli_session_available(),"profiles":users.profiles,
+            "active":active,"settings":prefs,"space":space(&prefs.folder)})
     }
     async fn disconnect(&self) {
         let last = self.connection.write().take();

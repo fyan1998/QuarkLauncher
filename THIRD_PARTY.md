@@ -12,9 +12,16 @@ The [MIT license](LICENSE) in this repository applies to original QuarkLauncher 
 
 GTK, WebKitGTK, GLib, Ayatana AppIndicator, D-Bus, Secret Service, system OpenSSL, GStreamer and system fonts are provided by the host distribution. The interface uses locally embedded HTML, CSS, JavaScript and SVG. No Quark or PKP client binary, logo or screenshot is bundled as an app asset. The screenshots in the repository show synthetic test data.
 
+## Bundled kuake CLI
+
+QuarkLauncher 1.1.0 ships the separate [kuake CLI v1.6.0](https://github.com/zhangjingwei/kuake_cli/releases/tag/v1.6.0) executable under its upstream [GNU AGPL v3 license](https://github.com/zhangjingwei/kuake_cli/blob/f6eb2619787a18a0d1d15da6604ff546a03399ec/LICENSE). The Git submodule at `third_party/kuake_cli` pins [commit f6eb261](https://github.com/zhangjingwei/kuake_cli/tree/f6eb2619787a18a0d1d15da6604ff546a03399ec). The [upstream README](https://github.com/zhangjingwei/kuake_cli/blob/f6eb2619787a18a0d1d15da6604ff546a03399ec/README.en.md) also describes the maintainer’s commercial licensing terms. Review the upstream terms before redistribution or commercial use.
+
+The desktop runs the unmodified CLI as a separate process for uploads and fallback link requests. The current session is passed through the child environment. The Go SDK is part of the CLI. The desktop does not link it or install the upstream MCP server.
+
+The Debian package and AppImage contain `kuake-LICENSE` and `kuake-source.tar.gz` in `usr/share/doc/quarklauncher/`. User installations place these files in `~/.local/opt/quarklauncher/` by default. The archive includes the CLI and SDK sources, Go module files, vendored dependencies and their licenses, Go's license and an offline build command in `kuake_cli/BUILD.txt`. To reproduce the helper, extract the archive, enter `kuake_cli/` and run that command using the recorded Go version. The packaging check compares the rebuilt executable byte for byte.
+
 ## Optional command-line tools
 
-- [kuake CLI v1.6.0](https://github.com/zhangjingwei/kuake_cli/releases/tag/v1.6.0) is a separate [AGPL-3.0 project](https://github.com/zhangjingwei/kuake_cli). QuarkLauncher does not relicense or bundle it. `install.sh --with-kuake` can download the upstream Linux amd64 executable directly after the user chooses that option, checking SHA-256 against the pinned value in the script. The local helper receives the current session for uploads or compatibility link resolution.
 - [GitHub CLI](https://github.com/cli/cli) is a separate MIT-licensed tool for optional release checks. It is not required for local file management.
 - Node.js and [Prettier](https://github.com/prettier/prettier) are development tools. The installed app does not start a Node.js runtime.
 

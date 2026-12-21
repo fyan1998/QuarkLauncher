@@ -97,6 +97,10 @@
     click('[data-page=trash]');
     await ready('[data-key=trash1]');
     click('[data-page=settings]');
+    click('[data-tab=account]');
+    check($('#kuake-status').textContent === '已内置', 'verified bundled kuake');
+    check($('#settings-form').textContent.includes('kuake CLI v1.6.0'), 'CLI version');
+    await screen('kuake');
     click('[data-tab=downloads]');
     await screen('settings');
     click('[name=mode][value=limited]');
@@ -108,6 +112,7 @@
     await wait(180);
     check(document.documentElement.lang === 'en', 'English');
     click('[data-tab=account]');
+    check($('#kuake-status').textContent === 'Bundled', 'English CLI status');
     click('[data-act=notice]');
     await ready('#dialog[open].usage-notice article');
     check(

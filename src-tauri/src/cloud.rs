@@ -8,15 +8,12 @@ use reqwest::{
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
-    path::{Path, PathBuf},
+    path::Path,
     process::Stdio,
     sync::Arc,
     time::Duration,
 };
-use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    process::Command,
-};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use url::Url;
 
 const API: &str = "https://drive-pc.quark.cn/1/clouddrive";
@@ -110,23 +107,6 @@ pub fn account_key(raw: &str) -> String {
         }
     }
     hash(raw)
-}
-fn get_cli() -> Result<PathBuf> {
-    let mut paths = Vec::new();
-    if let Some(h) = dirs::home_dir() {
-        paths.push(h.join(".local/bin/kuake"))
-    }
-    paths.extend([
-        PathBuf::from("/usr/local/bin/kuake"),
-        PathBuf::from("/usr/bin/kuake"),
-    ]);
-    paths
-        .into_iter()
-        .find(|p| p.is_file())
-        .ok_or_else(|| "need-cli".into())
-}
-pub fn cli_available() -> bool {
-    get_cli().is_ok()
 }
 
 #[derive(Clone)]
@@ -774,21 +754,6 @@ impl Quark {
         self.post("share/sharepage/save",json!({"pwd_id":pwd,"stoken":token,"fid_list":[],"share_token_list":[],"pdir_fid":"0","to_pdir_fid":dest,"pdir_save_all":true,"exclude_fids":[],"scene":"link"})).await?;
         Ok(())
     }
-    fn cli(&self) -> Result<Command> {
-        let mut cmd = Command::new(get_cli()?);
-        cmd.current_dir(dirs::home_dir().ok_or("home")?)
-            .env_clear()
-            .env("KUAKE_LOAD_DOTENV", "0")
-            .env("KUAKE_COOKIE", self.secret.as_str())
-            .env("HOME", dirs::home_dir().ok_or("home")?)
-            .env("PATH", "/usr/bin:/bin")
-            .env("LANG", "C.UTF-8")
-            .kill_on_drop(true)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null());
-        Ok(cmd)
-    }
     pub async fn signed(&self, item: &Item) -> Result<Url> {
         valid_id(&item.fid)?;
         let payload = json!({"fids":[item.fid]});
@@ -816,12 +781,9 @@ impl Quark {
                 name(&item.name)?
             );
         }
-        let mut child = self
-            .cli()?
-            .arg("download")
-            .stdin(Stdio::piped())
-            .spawn()
-            .map_err(|_| "need-cli")?;
+        let mut child = crate::kuake::spawn(&self.secret, |cmd| {
+            cmd.arg("download").stdin(Stdio::piped());
+        })?;
         let line = format!("{}\n", json!({"path":path,"fid":item.fid}));
         child
             .stdin
@@ -869,18 +831,16 @@ impl Quark {
         {
             return Err("invalid-name".into());
         }
-        let mut child = self
-            .cli()?
-            .arg("upload")
-            .arg(file)
-            .arg(remote)
-            .arg("--policy")
-            .arg("skip")
-            .arg("--max_upload_parallel")
-            .arg(parallel.clamp(1, 16).to_string())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|_| "need-cli")?;
+        let mut child = crate::kuake::spawn(&self.secret, |cmd| {
+            cmd.arg("upload")
+                .arg(file)
+                .arg(remote)
+                .arg("--policy")
+                .arg("skip")
+                .arg("--max_upload_parallel")
+                .arg(parallel.clamp(1, 16).to_string())
+                .stderr(Stdio::piped());
+        })?;
         let mut stream = BufReader::new(child.stderr.take().ok_or("cli")?);
         let mut buf = Vec::new();
         loop {

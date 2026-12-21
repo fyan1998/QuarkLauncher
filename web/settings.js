@@ -155,7 +155,7 @@ export function accountCards() {
     )
     .join('')}
  <div class="row account-tools">${button('login', t('网页登录', 'Web sign-in'), 'add', 'primary small')}
- ${ui.config.cliSession ? button('connect', t('使用本机 kuake', 'Use local kuake'), 'user', 'outline small', attr('id', 'cli')) : ''}</div></div>`;
+ ${ui.config.cliSession ? button('connect', t('使用已有 kuake 会话', 'Use existing kuake session'), 'user', 'outline small', attr('id', 'cli')) : ''}</div></div>`;
 }
 function account() {
   return `<section class="settings-panel">${title('user', t('账号管理', 'Accounts'), t('每个账号的星标和传输队列独立保存。切换时会先保存当前进度。', 'Each account has its own favorites and transfer queue. Switching saves current progress.'))}
@@ -163,8 +163,8 @@ function account() {
  <section class="settings-panel">${title('globe', t('关于与更新', 'About & updates'))}
  ${group(`QuarkLauncher v${ui.config.version}`, t('非官方夸克网盘客户端 · MIT 许可', 'Unofficial Quark Drive client · MIT'), button('repo', 'GitHub', 'open', 'outline small'))}
  ${noticeRow()}
- ${group('kuake CLI', ui.config.cli ? t('上传或兼容取链时，会将当前会话交给本机 kuake 子进程。', 'Uploads and link resolution pass the session to the local kuake process.') : t('未安装，暂时无法上传文件。', 'Missing. Uploads require the CLI.'), `<span class="mini-label">${ui.config.cli ? t('可用', 'Ready') : t('未安装', 'Missing')}</span>`)}
- ${toggle('updates', t('启动时检查新版本', 'Check for updates at launch'), t('通过已登录的 GitHub CLI 查询私有仓库的正式版本，不会自动安装。', 'Check published releases through your signed-in GitHub CLI. No automatic installation.'))}
+ ${group(`kuake CLI ${ui.config.cliVersion} · AGPL-3.0`, ui.config.cli ? t('上传和兼容取链时，会将当前会话传给内置的 kuake 子进程。', 'Uploads and fallback link requests pass your session to the bundled kuake process.') : t('内置组件缺失或校验失败，请重新安装 QuarkLauncher。', 'The bundled helper is missing or invalid. Reinstall QuarkLauncher.'), `<span class="mini-label" id="kuake-status">${ui.config.cli ? t('已内置', 'Bundled') : t('不可用', 'Unavailable')}</span>`)}
+ ${toggle('updates', t('启动时检查新版本', 'Check for updates at launch'), t('通过已登录的 GitHub CLI 查询正式版本，不会自动安装。', 'Check published releases through your signed-in GitHub CLI. No automatic installation.'))}
  ${group(t('版本检查', 'Release status'), ui.config.repository, button('check-update', t('检查更新', 'Check now'), 'refresh', 'outline small'))}
  <div id="update-result" hidden></div></section>`;
 }

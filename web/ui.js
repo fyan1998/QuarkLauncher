@@ -199,15 +199,12 @@ export function errorMessage(error) {
       'Not enough disk space. Choose another folder or free up space.',
     ],
     'need-cli': [
-      '请安装 kuake CLI 以使用上传及兼容下载',
-      'Install kuake CLI for uploads and compatible downloads.',
+      '内置 kuake CLI 不可用，请重新安装 QuarkLauncher 后重试',
+      'The bundled kuake CLI is unavailable. Reinstall QuarkLauncher and retry.',
     ],
-    'need-gh': [
-      '私有仓库检查更新需要 GitHub CLI',
-      'Install GitHub CLI to check this private repository.',
-    ],
+    'need-gh': ['检查更新需要 GitHub CLI', 'Install GitHub CLI to check for updates.'],
     'github-auth': [
-      '请先运行 gh auth login 并确认有私有仓库访问权限',
+      '请先运行 gh auth login 并确认有仓库访问权限',
       'Sign in with gh auth login and verify repository access.',
     ],
     'queue-in-use': [
@@ -216,8 +213,8 @@ export function errorMessage(error) {
     ],
     keyring: ['请解锁系统密钥环或重新网页登录', 'Unlock the system keyring or sign in again.'],
     cli: [
-      'kuake 未完成操作，请检查版本和访问权限',
-      'Check the kuake version and file permissions.',
+      '内置 kuake 未完成操作，请检查登录状态和文件权限',
+      'The bundled kuake operation failed. Check sign-in and file permissions.',
     ],
     folder: ['无法访问该目录，请检查权限', 'Check the folder permissions.'],
     disk: [

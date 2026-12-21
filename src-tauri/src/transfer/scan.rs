@@ -89,7 +89,7 @@ impl Engine {
     }
     pub async fn uploads(&self, local: Vec<PathBuf>, parent: &str) -> Result<Added> {
         let _scan = start(&self.scanning)?;
-        if !crate::cloud::cli_available() {
+        if !crate::kuake::available() {
             return Err("need-cli".into());
         }
         if local.is_empty() {

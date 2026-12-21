@@ -1,16 +1,15 @@
 #!/bin/sh
-# User-level install. The Quark CLI is a separate, optional executable.
+# User-level install. The bundled CLI stays private to this installation.
 set -eu
 umask 022
 cd "$(dirname "$0")"
 prefix="${QUARKLAUNCHER_PREFIX:-$HOME/.local}"
 bin=""
-helper=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --with-kuake) helper=1 ;;
+        --with-kuake) : ;; # Accepted for older installation instructions.
         --binary) shift; bin="$1" ;;
-        --help) echo "Usage: ./install.sh [--with-kuake] [--binary /path/to/quarklauncher]"; exit 0 ;;
+        --help) echo "Usage: ./install.sh [--binary /path/to/quarklauncher]"; exit 0 ;;
         *) echo "Unknown option $1" >&2; exit 2 ;;
     esac
     shift
@@ -28,6 +27,7 @@ if [ -z "$bin" ]; then
     bin="${CARGO_TARGET_DIR:-src-tauri/target}/release/quarklauncher"
 fi
 test -x "$bin"
+bundle="$(dirname "$(readlink -f "$bin")")"
 if ldd "$bin" 2>&1 | grep -q 'not found'; then
     echo 'Install the missing libraries listed below before launching quarklauncher.' >&2
     ldd "$bin" | grep 'not found' >&2
@@ -40,21 +40,18 @@ icons="$prefix/share/icons/hicolor"
 mkdir -p "$dest" "$bindir" "$apps"
 tmp="$(mktemp -d "$dest/.install.XXXXXX")"
 trap 'rm -rf -- "$tmp"' EXIT
-if [ "$helper" = 1 ] && ! [ -x "$bindir/kuake" ] && ! [ -x /usr/local/bin/kuake ] && ! [ -x /usr/bin/kuake ]; then
-    if [ "$(uname -m)" != x86_64 ]; then echo 'Install kuake CLI for this architecture manually.' >&2; exit 1; fi
-    curl -fLsS --retry 3 --proto '=https' --proto-redir '=https' \
-      'https://github.com/zhangjingwei/kuake_cli/releases/download/v1.6.0/kuake-v1.6.0-linux-amd64' -o "$tmp/kuake"
-    (cd "$tmp"; echo 'a1268cf900d3147ee8520859ea3ba6144bf8eae3579d6f1d74cb54fadafd33df  kuake' | sha256sum -c -)
-    install -m 755 "$tmp/kuake" "$bindir/kuake"
-fi
 install -m 755 "$bin" "$tmp/quarklauncher"
+install -m 755 "$bundle/quarklauncher-kuake" "$tmp/"
+install -m 644 "$bundle/kuake-LICENSE" "$bundle/kuake-source.tar.gz" "$tmp/"
+"$tmp/quarklauncher" --kuake-version
+gzip -t "$tmp/kuake-source.tar.gz"
 install -m 644 LICENSE THIRD_PARTY.md DISCLAIMER.md DISCLAIMER.en.md "$dest/"
 for size in 32 128 256; do
     image="src-tauri/icons/${size}x${size}.png"
     if [ "$size" = 256 ]; then image=src-tauri/icons/icon.png; fi
     install -Dm644 "$image" "$icons/${size}x${size}/apps/io.github.fyan1998.quarklauncher.png"
 done
-mv -f "$tmp/quarklauncher" "$dest/quarklauncher"
+mv -f "$tmp/kuake-LICENSE" "$tmp/kuake-source.tar.gz" "$tmp/quarklauncher-kuake" "$tmp/quarklauncher" "$dest/"
 ln -sfn "$dest/quarklauncher" "$bindir/quarklauncher"
 while IFS= read -r line; do
     case "$line" in
@@ -67,6 +64,3 @@ install -m 644 "$tmp/entry" "$apps/io.github.fyan1998.quarklauncher.desktop"
 if command -v update-desktop-database >/dev/null; then update-desktop-database "$apps" || true; fi
 printf 'Unofficial, free Ubuntu alternative. Review %s/DISCLAIMER.md before use.\n' "$dest"
 printf 'QuarkLauncher installed at %s\n' "$bindir/quarklauncher"
-if ! [ -x "$bindir/kuake" ] && ! [ -x /usr/local/bin/kuake ] && ! [ -x /usr/bin/kuake ]; then
-    echo 'Run ./install.sh --with-kuake to enable uploads and compatibility downloads.'
-fi

@@ -2,7 +2,7 @@
 
 [Download for Ubuntu](https://github.com/fyan1998/QuarkLauncher/releases/latest) · [简体中文](README.md) · [Usage notice](DISCLAIMER.en.md) · [Design and testing](PLAN.md) · [Third-party components](THIRD_PARTY.md)
 
-An independent Tauri 2 and Rust desktop tool for Quark Drive on Ubuntu, with a WebKitGTK interface and a resumable transfer queue.
+An independent Tauri 2 and Rust desktop tool for Quark Drive on Ubuntu, with a WebKitGTK interface and a resumable transfer queue. Starting with 1.1.0, packages include [kuake CLI](https://github.com/zhangjingwei/kuake_cli/tree/f6eb2619787a18a0d1d15da6604ff546a03399ec). Users can run the app without installing Go or a separate CLI.
 
 > **Unofficial and provided free of charge.** The maintainers intend this tool only as a temporary alternative where there is no compatible official Ubuntu desktop client. Prefer the official client when available, or use [Quark Drive on the web](https://pan.quark.cn/). The project has no affiliation with or endorsement from Quark. It supplies no content, paid acceleration or membership benefits.
 >
@@ -16,52 +16,68 @@ An independent Tauri 2 and Rust desktop tool for Quark Drive on Ubuntu, with a W
 
 When permitted, choose web sign-in and complete verification in the separate official page. The window closes after verification and returns to your files. You may also explicitly select an existing local kuake session. Never paste credentials into chat, issues or command-line arguments.
 
-Use `Ctrl+K` to search the drive, `Ctrl+F` to filter the list and `Ctrl+D` to download a selection. Files and folders support grid and list views, previews, local favorites, rename, copy, move, trash and restore. Deletion requires confirmation. Create and revoke shares or save shared items only where authorized. Uploads require the separate kuake CLI.
+Use `Ctrl+K` to search the drive, `Ctrl+F` to filter the list and `Ctrl+D` to download a selection. Files and folders support grid and list views, previews, local favorites, rename, copy, move, trash and restore. Deletion requires confirmation. Create and revoke shares or save shared items only where authorized. The bundled kuake CLI handles uploads and skips name conflicts.
 
 The transfer center groups folder jobs with progress, throughput, estimated time, pause, resume, retry, priority and destination controls. The tray can keep transfers running after closing the window. Reopening the app shows the existing instance. Quit from the tray or account menu to exit fully.
 
 ## Installation
 
-For Ubuntu 24.04 and newer compatible x86_64 desktops, download [QuarkLauncher 1.0.1 for Ubuntu](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.0.1/quarklauncher_1.0.1_amd64.deb). Calculate the checksum in the download directory.
+For Ubuntu 24.04 and newer compatible x86_64 desktops, download a Debian package from [Releases](https://github.com/fyan1998/QuarkLauncher/releases). The example uses 1.1.0. Older 1.0.1 packages lack the CLI. For an unreleased version, follow the source build instructions below.
 
 ```bash
-sha256sum quarklauncher_1.0.1_amd64.deb
+sha256sum quarklauncher_1.1.0_amd64.deb
 ```
 
-Compare the result with the SHA-256 on the [release page](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.0.1). If they match, quit the old version from the tray, install with APT and run the app as a regular user.
+Compare the result with the SHA-256 on the matching release page. If they match, quit the old version from the tray, install with APT and run the app as a regular user.
 
 ```bash
-sudo apt install ./quarklauncher_1.0.1_amd64.deb
-quarklauncher --notice en
-quarklauncher
+sudo apt install ./quarklauncher_1.1.0_amd64.deb
+/usr/bin/quarklauncher --kuake-version
+/usr/bin/quarklauncher --notice en
+/usr/bin/quarklauncher
 ```
 
 If you previously used `./install.sh`, your shell may still prefer `~/.local/bin/quarklauncher`. Run `/usr/bin/quarklauncher --version` to check the Debian package and `/usr/bin/quarklauncher` to start it. Both installations use the same account settings and transfer history for your user.
 
+## Bundled kuake CLI
+
+Check [Settings → Accounts & updates](docs/screenshots/kuake.png) or run `quarklauncher --kuake-version` offline. It should print `kuake v1.6.0`. Web sign-in is sufficient. You may still select an existing local kuake session.
+
+Uploads and fallback link requests pass the current session to the verified child process. The app checks the SHA-256 of its adjacent `quarklauncher-kuake` executable and leaves standalone `kuake` installations untouched. Reinstall the complete app if the helper is missing or fails verification. Rust handles segmented downloads and checkpoints.
+
 ## Build from source
 
-Install [Rustup](https://rustup.rs/), Node.js 22 and npm. The UI ships as static assets embedded in the Rust executable. Run all commands in the `QuarkLauncher/` repository root.
+Install Git, [Rustup](https://rustup.rs/) and [Go](https://go.dev/dl/) 1.25.5 or later. CI uses Go 1.27.5. Testing and packaging also need Node.js 22 and npm. The UI ships as static assets embedded in the Rust executable. Start a new checkout with these commands.
+
+```bash
+git clone --recurse-submodules https://github.com/fyan1998/QuarkLauncher.git
+cd QuarkLauncher
+```
+
+After pulling updates in an existing checkout, run `git submodule update --init --recursive`. GitHub's automatic source archives omit submodule contents. The first build needs network access for the pinned Go and Rust dependencies. Run the following commands in the repository root.
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential curl ca-certificates pkg-config libssl-dev \
+sudo apt install -y git build-essential curl ca-certificates pkg-config libssl-dev \
   libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
   libdbus-1-dev libsecret-1-dev libnotify-bin xdg-utils gnome-keyring \
   gstreamer1.0-plugins-good gstreamer1.0-libav fonts-noto-cjk \
   xvfb xauth dbus-x11 dpkg-dev desktop-file-utils squashfs-tools
 rustup toolchain install 1.93.1 --profile minimal --component rustfmt,clippy
 rustup override set 1.93.1
+go version
 cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknown-linux-gnu
 cargo run --locked --manifest-path src-tauri/Cargo.toml
 cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 ./install.sh
 ~/.local/bin/quarklauncher --version
+~/.local/bin/quarklauncher --kuake-version
 ~/.local/bin/quarklauncher
 ```
 
 The installer defaults to `~/.local`. Set `QUARKLAUNCHER_PREFIX` to an absolute path for a custom install or use `./install.sh --binary /absolute/path/to/quarklauncher` with a trusted local build.
 
-For uploads and compatibility link resolution, `./install.sh --with-kuake` optionally downloads and verifies the standalone [kuake CLI](https://github.com/zhangjingwei/kuake_cli) v1.6.0 for Linux amd64 if missing. It is not bundled. Those actions pass your current session to that local process. Use a trusted binary.
+For `--binary`, keep `quarklauncher-kuake`, `kuake-LICENSE` and `kuake-source.tar.gz` in the same build directory as the desktop executable. The installer accepts the old `--with-kuake` flag for compatibility and no longer downloads a prebuilt CLI.
 
 ## Verify and package
 
@@ -72,6 +88,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 node --test tests/*.test.js
 npx --yes prettier@3.6.2 --check web tests scripts/*.mjs
 scripts/test-desktop.sh target/previews
+scripts/test-kuake.sh "${CARGO_TARGET_DIR:-src-tauri/target}/debug/quarklauncher"
 scripts/package-linux.sh --deb-only
 (cd dist && sha256sum -c SHA256SUMS)
 ```

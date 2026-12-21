@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "QuarkLauncher",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "identifier": "io.github.fyan1998.quarklauncher",
   "build": {
     "frontendDist": "../web"
@@ -26,6 +26,11 @@
   },
   "bundle": {
     "active": true,
+    "externalBin": ["target/kuake/quarklauncher-kuake"],
+    "resources": {
+      "target/kuake/kuake-LICENSE": "kuake-LICENSE",
+      "target/kuake/kuake-source.tar.gz": "kuake-source.tar.gz"
+    },
     "targets": [
       "deb",
       "appimage"

@@ -2,7 +2,7 @@
 
 [下载 Ubuntu 安装包](https://github.com/fyan1998/QuarkLauncher/releases/latest) · [English](README.en.md) · [使用声明与风险提示](DISCLAIMER.md) · [架构与验收](PLAN.md) · [第三方组件](THIRD_PARTY.md)
 
-面向 Ubuntu 的非官方夸克网盘桌面工具。使用 Tauri 2、Rust 和 WebKitGTK，支持网页登录、文件管理、传输队列及断点续传。
+面向 Ubuntu 的非官方夸克网盘桌面工具。使用 Tauri 2、Rust 和 WebKitGTK，支持网页登录、文件管理、传输队列及断点续传。自 1.1.0 起内置 [kuake CLI](https://github.com/zhangjingwei/kuake_cli/tree/f6eb2619787a18a0d1d15da6604ff546a03399ec)，安装后无需另装 CLI 或 Go。
 
 > **独立开发，维护者无偿提供。** 仅在没有适用于您所用 Ubuntu 版本的官方桌面客户端时，作为临时替代方案。如有适用的官方客户端，请优先使用，也可使用[官方网页版](https://pan.quark.cn/)。本项目与夸克及其关联公司没有隶属、合作、代理或背书关系，不提供文件资源、会员权益或付费加速服务。
 >
@@ -24,40 +24,55 @@
 | 整理 | 新建文件夹、重命名、复制、移动、移入回收站、还原。删除前需确认，不提供清空回收站 |
 | 分享 | 创建、复制、取消分享，按链接及提取码转存。只分享有权分发的内容 |
 | 下载 | 目录递归、队列去重、HTTP Range、动态并发、限速、SQLite 断点、本地同名保护 |
-| 上传 | 选择文件或目录、拖放、进度、暂停与重试。需要独立的 `kuake` 程序，跳过同名文件 |
+| 上传 | 选择文件或目录、拖放、进度、暂停与重试。内置 CLI 负责上传，跳过同名文件 |
 | 桌面 | 多账号、简体中文和英文、明暗主题、托盘、通知、快捷键、可选自启动与版本提示 |
 
 ## 安装
 
-适用于 Ubuntu 24.04 及更新的兼容 x86_64 桌面。下载 [QuarkLauncher 1.0.1 的 .deb 安装包](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.0.1/quarklauncher_1.0.1_amd64.deb)，在文件所在目录计算校验值。
+适用于 Ubuntu 24.04 及更新的兼容 x86_64 桌面。到[发布页](https://github.com/fyan1998/QuarkLauncher/releases)下载 Deb 安装包，以下示例使用 1.1.0。旧版 1.0.1 不含 CLI，如需使用尚未发布的版本，请按下文从源码安装。
 
 ```bash
-sha256sum quarklauncher_1.0.1_amd64.deb
+sha256sum quarklauncher_1.1.0_amd64.deb
 ```
 
-与 [发布页](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.0.1) 中的 SHA-256 一致后，先从托盘退出旧版，再安装并以普通用户身份运行。APT 会处理系统依赖。
+与对应版本发布页中的 SHA-256 一致后，先从托盘退出旧版，再安装并以普通用户身份运行。APT 会处理系统依赖。
 
 ```bash
-sudo apt install ./quarklauncher_1.0.1_amd64.deb
-quarklauncher --notice
-quarklauncher
+sudo apt install ./quarklauncher_1.1.0_amd64.deb
+/usr/bin/quarklauncher --kuake-version
+/usr/bin/quarklauncher --notice
+/usr/bin/quarklauncher
 ```
 
 如果之前用 `./install.sh` 安装过，系统可能仍优先启动 `~/.local/bin/quarklauncher`。使用 `/usr/bin/quarklauncher --version` 核实 Deb 版本，运行 `/usr/bin/quarklauncher` 启动该版本。两种安装方式共享同一用户的账号设置和传输记录。
 
+## 内置 kuake CLI
+
+在[设置 → 账号与更新](docs/screenshots/kuake.png)查看组件状态，或运行 `quarklauncher --kuake-version` 离线验证。正常输出为 `kuake v1.6.0`。只需在应用中登录一次，无需为内置 CLI 单独登录。已有的本机 kuake 会话仍可按需选用。
+
+上传和兼容取链会将当前会话传给经过 SHA-256 校验的内置子进程。程序只使用同目录下的 `quarklauncher-kuake`，不会查找或覆盖系统中的 `kuake`。组件缺失或校验失败时请重新安装整套应用。分段下载和断点续传由 Rust 引擎处理。
+
 ## 从源码运行
 
-源码使用 [Rustup](https://rustup.rs/) 管理 Rust，测试与打包另需 Node.js 22 和 npm。网页资源直接嵌入可执行文件，无需前端开发服务器。先进入 `QuarkLauncher/` 仓库根目录，再按顺序执行。
+准备 Git、[Rustup](https://rustup.rs/) 和 [Go](https://go.dev/dl/) 1.25.5 或更新版本，CI 使用 Go 1.27.5。测试与打包另需 Node.js 22 和 npm。网页资源直接嵌入可执行文件。新检出使用以下命令。
+
+```bash
+git clone --recurse-submodules https://github.com/fyan1998/QuarkLauncher.git
+cd QuarkLauncher
+```
+
+已有仓库在拉取更新后执行 `git submodule update --init --recursive`。GitHub 自动生成的源码压缩包不含子模块内容。首次构建需要联网获取已锁定的 Rust 和 Go 依赖。在仓库根目录执行以下命令。
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential curl ca-certificates pkg-config libssl-dev \
+sudo apt install -y git build-essential curl ca-certificates pkg-config libssl-dev \
   libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
   libdbus-1-dev libsecret-1-dev libnotify-bin xdg-utils gnome-keyring \
   gstreamer1.0-plugins-good gstreamer1.0-libav fonts-noto-cjk \
   xvfb xauth dbus-x11 dpkg-dev desktop-file-utils squashfs-tools
 rustup toolchain install 1.93.1 --profile minimal --component rustfmt,clippy
 rustup override set 1.93.1
+go version
 cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknown-linux-gnu
 cargo run --locked --manifest-path src-tauri/Cargo.toml
 ```
@@ -68,10 +83,11 @@ cargo run --locked --manifest-path src-tauri/Cargo.toml
 cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 ./install.sh
 ~/.local/bin/quarklauncher --version
+~/.local/bin/quarklauncher --kuake-version
 ~/.local/bin/quarklauncher
 ```
 
-如需上传或兼容取链，可安装独立的 [kuake CLI](https://github.com/zhangjingwei/kuake_cli)。`./install.sh --with-kuake` 会在未检测到已有程序时下载 Linux x86_64 版 v1.6.0 并校验 SHA-256。它不包含在 QuarkLauncher 安装包中。上传及兼容取链时，本机会话会传给该子进程，请先确认您信任它。`./install.sh --binary /绝对路径/quarklauncher` 可直接安装已编译的可信程序。
+`./install.sh --binary /绝对路径/quarklauncher` 可安装本地构建产物，请保留同一输出目录下的 `quarklauncher-kuake`、`kuake-LICENSE` 和 `kuake-source.tar.gz`。旧参数 `--with-kuake` 仍可使用，安装脚本不再下载预编译 CLI。
 
 ## 测试与打包
 
@@ -82,6 +98,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 node --test tests/*.test.js
 npx --yes prettier@3.6.2 --check web tests scripts/*.mjs
 scripts/test-desktop.sh target/previews
+scripts/test-kuake.sh "${CARGO_TARGET_DIR:-src-tauri/target}/debug/quarklauncher"
 scripts/package-linux.sh --deb-only
 (cd dist && sha256sum -c SHA256SUMS)
 ```
@@ -98,7 +115,7 @@ GitHub Actions 在推送至 `main` 和拉取请求中验证两种构建，手动
 
 - 默认智能模式最多同时处理 4 个文件，每个文件最多 8 路，单段 8 MiB。总连接上限 32。智能模式从少量连接开始，按实际吞吐调整，服务繁忙时退让。增加连接不保证提速，平台权益与规则继续适用。
 - 在目标目录写入临时文件，先同步到磁盘再记录断点。重启恢复未暂停的任务，缺失范围重新请求。完成时核对长度，服务端提供适用的 MD5 时还会核对内容摘要。请使用支持硬链接的本地文件系统。
-- 「清除已完成」仅清记录。「移除任务」会删除该任务未完成的本机临时文件，需先暂停并确认。不要单独移动队列或临时文件。上传中断后的续传能力取决于独立 CLI 与服务端。
+- 「清除已完成」仅清记录。「移除任务」会删除该任务未完成的本机临时文件，需先暂停并确认。不要单独移动队列或临时文件。上传中断后的续传能力取决于内置 CLI 与服务端。
 - 命令行 `quarklauncher --help` 列出队列和迁移入口。使用前先阅读[迁移条件和限制](PLAN.md#导入既有下载)。
 
 ## 隐私、更新和卸载
