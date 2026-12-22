@@ -1,8 +1,12 @@
 # QuarkLauncher: A Third-Party Quark Drive Client for Ubuntu
 
-[Download for Ubuntu](https://github.com/fyan1998/QuarkLauncher/releases/latest) · [简体中文](README.md) · [Usage notice](DISCLAIMER.en.md) · [Design and testing](PLAN.md) · [Third-party components](THIRD_PARTY.md)
+[简体中文](README.md) · **English**
 
-An independent Tauri 2 and Rust desktop tool for Quark Drive on Ubuntu, with a WebKitGTK interface and a resumable transfer queue. Starting with 1.1.0, packages include [kuake CLI](https://github.com/zhangjingwei/kuake_cli/tree/f6eb2619787a18a0d1d15da6604ff546a03399ec). Users can run the app without installing Go or a separate CLI.
+QuarkLauncher is an unofficial Ubuntu desktop client for Quark Drive. Built with Tauri 2, Rust and WebKitGTK, it supports web sign-in, file management and resumable transfers. Both v1.1.0 packages include [kuake CLI v1.6.0](https://github.com/zhangjingwei/kuake_cli/tree/f6eb2619787a18a0d1d15da6604ff546a03399ec). No separate CLI or Go installation is required.
+
+**Ubuntu 24.04+ · x86_64** · [Download Deb](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.1.0/quarklauncher_1.1.0_amd64.deb) · [Download AppImage](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.1.0/QuarkLauncher-1.1.0-x86_64.AppImage) · [Installation](#installation) · [Release notes and SHA-256](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.1.0)
+
+[Usage notice](DISCLAIMER.en.md) · [Design and testing (Chinese)](PLAN.md) · [Third-party components](THIRD_PARTY.md)
 
 > **Unofficial and provided free of charge.** The maintainers intend this tool only as a temporary alternative where there is no compatible official Ubuntu desktop client. Prefer the official client when available, or use [Quark Drive on the web](https://pan.quark.cn/). The project has no affiliation with or endorsement from Quark. It supplies no content, paid acceleration or membership benefits.
 >
@@ -10,25 +14,36 @@ An independent Tauri 2 and Rust desktop tool for Quark Drive on Ubuntu, with a W
 
 ![English file browser in dark mode with sample data](docs/screenshots/dark.png)
 
-[Sign-in screen](docs/screenshots/welcome.png) · [Files](docs/screenshots/files.png) · [Grid](docs/screenshots/grid.png) · [Transfers](docs/screenshots/transfers.png) · [Settings](docs/screenshots/settings.png) · [Usage notice](docs/screenshots/notice.png) · [Compact window](docs/screenshots/narrow-transfers.png)
+[Sign-in screen](docs/screenshots/welcome.png) · [Files](docs/screenshots/files.png) · [Grid](docs/screenshots/grid.png) · [Transfers](docs/screenshots/transfers.png) · [Settings](docs/screenshots/settings.png) · [Usage notice](docs/screenshots/notice.png) · [Compact window in Chinese](docs/screenshots/narrow-zh.png) · [Compact window in English](docs/screenshots/narrow-transfers.png)
 
 ## Getting started
 
-When permitted, choose web sign-in and complete verification in the separate official page. The window closes after verification and returns to your files. You may also explicitly select an existing local kuake session. Never paste credentials into chat, issues or command-line arguments.
+1. Review the usage notice. If authorized, sign in on the official page in the separate window. The window closes after verification and returns to your files. You can also select an existing local kuake session. Never paste credentials into chat, issues or command-line arguments.
+2. Use `Ctrl+K` to search the drive, `Ctrl+F` to filter the current list and `Ctrl+D` to download a selection. Expand a folder in the transfer center to see progress, speed, estimated time and active connections. You can pause, resume, retry, change priority or open the destination.
+3. Choose a destination, concurrency, segment size and speed limit in **Settings → Transfers**. Closing the window keeps transfers running in the tray by default. Reopen the app to restore the window or quit from the tray or account menu.
 
-Use `Ctrl+K` to search the drive, `Ctrl+F` to filter the list and `Ctrl+D` to download a selection. Files and folders support grid and list views, previews, local favorites, rename, copy, move, trash and restore. Deletion requires confirmation. Create and revoke shares or save shared items only where authorized. The bundled kuake CLI handles uploads and skips name conflicts.
-
-The transfer center groups folder jobs with progress, throughput, estimated time, pause, resume, retry, priority and destination controls. The tray can keep transfers running after closing the window. Reopening the app shows the existing instance. Quit from the tray or account menu to exit fully.
+| Feature | What you can do |
+| --- | --- |
+| Browse | Switch between list and grid views, search, filter, select multiple items, see recent files, star items locally and open previews |
+| Organize | Create folders, rename, copy, move, send items to the trash after confirmation and restore them. Emptying the trash is unavailable |
+| Share | Create, copy or revoke links and save shared content using a link and access code. Share only content you may distribute |
+| Download | Queue entire folders, skip duplicate tasks, resume via SQLite checkpoints and HTTP Range, adjust concurrency and cap speed. Existing local files are preserved |
+| Upload | Select files or folders, drag and drop, track progress, pause and retry. The bundled CLI skips name conflicts |
+| Desktop | Switch accounts, language and theme, use tray controls, notifications and shortcuts, and opt into autostart or update checks |
 
 ## Installation
 
-For Ubuntu 24.04 and newer compatible x86_64 desktops, download a Debian package from [Releases](https://github.com/fyan1998/QuarkLauncher/releases). The example uses 1.1.0. Older 1.0.1 packages lack the CLI. For an unreleased version, follow the source build instructions below.
+Choose one format. The recommended Deb uses APT to manage dependencies and removal. Choose AppImage to run a single file directly. Before upgrading, quit the previous version from the tray. Run the commands below in the download directory.
+
+### Deb
+
+Download [quarklauncher_1.1.0_amd64.deb](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.1.0/quarklauncher_1.1.0_amd64.deb) and calculate its checksum.
 
 ```bash
 sha256sum quarklauncher_1.1.0_amd64.deb
 ```
 
-Compare the result with the SHA-256 on the matching release page. If they match, quit the old version from the tray, install with APT and run the app as a regular user.
+Compare the result with the Deb SHA-256 on the [v1.1.0 release page](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.1.0). If they match, install with APT and run the app as a regular user.
 
 ```bash
 sudo apt install ./quarklauncher_1.1.0_amd64.deb
@@ -37,13 +52,32 @@ sudo apt install ./quarklauncher_1.1.0_amd64.deb
 /usr/bin/quarklauncher
 ```
 
-If you previously used `./install.sh`, your shell may still prefer `~/.local/bin/quarklauncher`. Run `/usr/bin/quarklauncher --version` to check the Debian package and `/usr/bin/quarklauncher` to start it. Both installations use the same account settings and transfer history for your user.
+If you previously used `./install.sh`, your shell may still prefer `~/.local/bin/quarklauncher`. Run `/usr/bin/quarklauncher --version` to check the Debian package. All installation methods use the same account settings and transfer history for your user.
+
+### AppImage
+
+Download [QuarkLauncher-1.1.0-x86_64.AppImage](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.1.0/QuarkLauncher-1.1.0-x86_64.AppImage) and calculate its checksum.
+
+```bash
+sha256sum QuarkLauncher-1.1.0-x86_64.AppImage
+```
+
+Compare the result with the AppImage SHA-256 on the [release page](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.1.0). If they match, make the file executable and run it.
+
+```bash
+chmod +x QuarkLauncher-1.1.0-x86_64.AppImage
+./QuarkLauncher-1.1.0-x86_64.AppImage
+```
+
+If FUSE cannot mount the file, run `./QuarkLauncher-1.1.0-x86_64.AppImage --appimage-extract-and-run`. The AppImage still relies on system libraries including WebKitGTK 4.1, GTK 3 and Ayatana AppIndicator. The Deb can install missing dependencies through APT.
 
 ## Bundled kuake CLI
 
 Check [Settings → Accounts & updates](docs/screenshots/kuake.png) or run `quarklauncher --kuake-version` offline. It should print `kuake v1.6.0`. Web sign-in is sufficient. You may still select an existing local kuake session.
 
 Uploads and fallback link requests pass the current session to the verified child process. The app checks the SHA-256 of its adjacent `quarklauncher-kuake` executable and leaves standalone `kuake` installations untouched. Reinstall the complete app if the helper is missing or fails verification. Rust handles segmented downloads and checkpoints.
+
+The bundled CLI is licensed under AGPL-3.0. Both packages include its license and the corresponding source for an offline rebuild. See [Third-party components](THIRD_PARTY.md#bundled-kuake-cli) for the file locations.
 
 ## Build from source
 
@@ -68,6 +102,11 @@ rustup override set 1.93.1
 go version
 cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknown-linux-gnu
 cargo run --locked --manifest-path src-tauri/Cargo.toml
+```
+
+To install an optimized build in `~/.local` for the current user, run these commands without sudo.
+
+```bash
 cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 ./install.sh
 ~/.local/bin/quarklauncher --version
@@ -101,11 +140,15 @@ Use `rustfmt` and `clippy` for Rust. Prettier reads `.prettierrc.json`. To apply
 
 GitHub Actions checks both packages on pushes to `main` and pull requests. Manual runs check only the Debian package. Only manual runs on `main` in a private repository upload the Debian package for up to one day. On a public repository the workflow never uploads installers or creates releases.
 
-## Transfers, privacy and removal
+## Transfers and recovery
 
 - Adaptive mode starts with up to four connections and measures throughput. The default maxima are 4 files, 8 connections per file and 32 total with 8 MiB blocks. Busy responses reduce concurrency. Account limits apply. Higher concurrency does not guarantee higher speed.
-- Download checkpoints record flushed byte ranges in SQLite. Existing files are preserved. Finishing checks file length and MD5 when a supported server digest exists. Use a local filesystem that supports hard links. Clearing finished records keeps files. Removing an unfinished task deletes its own partial file after confirmation. Upload recovery depends on the CLI and service.
+- Download checkpoints record flushed byte ranges in SQLite. The app resumes unpaused jobs on restart and preserves existing files. Finishing checks file length and MD5 when a supported server digest exists. Use a local filesystem that supports hard links.
+- Clearing finished records keeps files. Removing an unfinished task deletes its own partial file after pausing and confirmation. Keep the queue database and temporary files together. Upload recovery depends on the CLI and service.
 - Run `quarklauncher --help` for queue controls. Legacy import needs an account-specific manifest and stopped writers. `--inspect-cli` checks the manifest using your account without adding jobs. `--import-cli` copies verified prefixes, retains old caches and starts downloads. `--run-queue` uses the selected profile. Do not run competing writers.
+
+## Privacy, updates and removal
+
 - Web sessions use the system keyring when available and otherwise stay in memory. The CLI has separate credentials in `~/.config/kuake/credentials.json`. Removing an account from the desktop does not revoke other sessions or erase external credentials. Profile metadata, queues and local stars are under `~/.local/state/quarklauncher/`. Thumbnail cache is under `~/.cache/quarklauncher/`. XDG directory overrides are honored. Video previews use temporary loopback URLs.
 - Startup update checks are disabled by default. Optional checks use an authenticated `gh` with read access to `fyan1998/QuarkLauncher` and only report stable releases. There is no automatic installation.
 - Disable autostart, remove stored accounts as needed, then quit before uninstalling. Run `sudo apt remove quarklauncher` for the Debian package, or remove the AppImage. For the user install, move `~/.local/bin/quarklauncher`, `~/.local/opt/quarklauncher`, `~/.local/share/applications/io.github.fyan1998.quarklauncher.desktop` and the three `apps/io.github.fyan1998.quarklauncher.png` icons under `~/.local/share/icons/hicolor/` to the trash. This preserves data, queues and the separate CLI.

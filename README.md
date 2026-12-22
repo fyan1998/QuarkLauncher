@@ -1,8 +1,12 @@
 # QuarkLauncher: A Third-Party Quark Drive Client for Ubuntu
 
-[下载 Ubuntu 安装包](https://github.com/fyan1998/QuarkLauncher/releases/latest) · [English](README.en.md) · [使用声明与风险提示](DISCLAIMER.md) · [架构与验收](PLAN.md) · [第三方组件](THIRD_PARTY.md)
+**简体中文** · [English](README.en.md)
 
-面向 Ubuntu 的非官方夸克网盘桌面工具。使用 Tauri 2、Rust 和 WebKitGTK，支持网页登录、文件管理、传输队列及断点续传。自 1.1.0 起内置 [kuake CLI](https://github.com/zhangjingwei/kuake_cli/tree/f6eb2619787a18a0d1d15da6604ff546a03399ec)，安装后无需另装 CLI 或 Go。
+QuarkLauncher 是面向 Ubuntu 的非官方夸克网盘桌面工具，使用 Tauri 2、Rust 和 WebKitGTK，支持网页登录、文件管理、传输队列及断点续传。v1.1.0 内置 [kuake CLI v1.6.0](https://github.com/zhangjingwei/kuake_cli/tree/f6eb2619787a18a0d1d15da6604ff546a03399ec)，无需另装 CLI 或 Go。
+
+**Ubuntu 24.04+ · x86_64** · [下载 Deb](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.1.0/quarklauncher_1.1.0_amd64.deb) · [下载 AppImage](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.1.0/QuarkLauncher-1.1.0-x86_64.AppImage) · [安装说明](#安装) · [发布说明与 SHA-256](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.1.0)
+
+[使用声明与风险提示](DISCLAIMER.md) · [架构与验收](PLAN.md) · [第三方组件](THIRD_PARTY.md)
 
 > **独立开发，维护者无偿提供。** 仅在没有适用于您所用 Ubuntu 版本的官方桌面客户端时，作为临时替代方案。如有适用的官方客户端，请优先使用，也可使用[官方网页版](https://pan.quark.cn/)。本项目与夸克及其关联公司没有隶属、合作、代理或背书关系，不提供文件资源、会员权益或付费加速服务。
 >
@@ -15,7 +19,7 @@
 ## 使用
 
 1. 首次打开时可直接阅读声明。确认满足适用要求后，选择「打开网页登录」，在独立的夸克官方页面完成验证，成功后应用自动回到文件列表。也可主动选择本机已登录的 `kuake` 会话。请勿把 Cookie 粘贴到聊天、反馈或命令行中。
-2. 进入文件夹，选择文件或目录，点击「下载」或按 `Ctrl+D`。在传输中心查看速度、剩余时间与实际连接数，按文件夹展开，可暂停、继续、重试、调整优先级或打开所在目录。
+2. 按 `Ctrl+K` 搜索网盘，或按 `Ctrl+F` 筛选当前列表。选择文件或目录，点击「下载」或按 `Ctrl+D`。在传输中心查看速度、剩余时间与实际连接数，按文件夹展开，可暂停、继续、重试、调整优先级或打开所在目录。
 3. 在「设置 → 传输设置」调整目录、并发、分段和限速。关闭窗口默认留在系统托盘。再次启动会唤回原窗口。要完全退出，使用账号菜单或托盘的退出选项。
 
 | 功能 | 范围 |
@@ -29,13 +33,17 @@
 
 ## 安装
 
-适用于 Ubuntu 24.04 及更新的兼容 x86_64 桌面。到[发布页](https://github.com/fyan1998/QuarkLauncher/releases)下载 Deb 安装包，以下示例使用 1.1.0。旧版 1.0.1 不含 CLI，如需使用尚未发布的版本，请按下文从源码安装。
+两种格式选一种即可。建议使用 Deb，由 APT 管理依赖和卸载。若希望直接运行单个文件，可选 AppImage。升级前请从托盘退出旧版。以下命令均在下载目录中执行。
+
+### Deb
+
+下载 [quarklauncher_1.1.0_amd64.deb](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.1.0/quarklauncher_1.1.0_amd64.deb)，计算校验值。
 
 ```bash
 sha256sum quarklauncher_1.1.0_amd64.deb
 ```
 
-与对应版本发布页中的 SHA-256 一致后，先从托盘退出旧版，再安装并以普通用户身份运行。APT 会处理系统依赖。
+确认结果与 [v1.1.0 发布页](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.1.0) 中 Deb 对应的 SHA-256 一致，再安装并以普通用户身份运行。
 
 ```bash
 sudo apt install ./quarklauncher_1.1.0_amd64.deb
@@ -44,13 +52,32 @@ sudo apt install ./quarklauncher_1.1.0_amd64.deb
 /usr/bin/quarklauncher
 ```
 
-如果之前用 `./install.sh` 安装过，系统可能仍优先启动 `~/.local/bin/quarklauncher`。使用 `/usr/bin/quarklauncher --version` 核实 Deb 版本，运行 `/usr/bin/quarklauncher` 启动该版本。两种安装方式共享同一用户的账号设置和传输记录。
+如果之前用 `./install.sh` 安装过，系统可能仍优先启动 `~/.local/bin/quarklauncher`。使用 `/usr/bin/quarklauncher --version` 核实 Deb 版本。不同安装方式共享同一用户的账号设置和传输记录。
+
+### AppImage
+
+下载 [QuarkLauncher-1.1.0-x86_64.AppImage](https://github.com/fyan1998/QuarkLauncher/releases/download/v1.1.0/QuarkLauncher-1.1.0-x86_64.AppImage)，计算校验值。
+
+```bash
+sha256sum QuarkLauncher-1.1.0-x86_64.AppImage
+```
+
+确认结果与[发布页](https://github.com/fyan1998/QuarkLauncher/releases/tag/v1.1.0)中 AppImage 对应的 SHA-256 一致，再赋予执行权限并启动。
+
+```bash
+chmod +x QuarkLauncher-1.1.0-x86_64.AppImage
+./QuarkLauncher-1.1.0-x86_64.AppImage
+```
+
+如果系统无法通过 FUSE 挂载，可运行 `./QuarkLauncher-1.1.0-x86_64.AppImage --appimage-extract-and-run`。AppImage 仍需系统提供 WebKitGTK 4.1、GTK 3 和 Ayatana AppIndicator 等运行库。缺少依赖时可改用 Deb。
 
 ## 内置 kuake CLI
 
 在[设置 → 账号与更新](docs/screenshots/kuake.png)查看组件状态，或运行 `quarklauncher --kuake-version` 离线验证。正常输出为 `kuake v1.6.0`。只需在应用中登录一次，无需为内置 CLI 单独登录。已有的本机 kuake 会话仍可按需选用。
 
 上传和兼容取链会将当前会话传给经过 SHA-256 校验的内置子进程。程序只使用同目录下的 `quarklauncher-kuake`，不会查找或覆盖系统中的 `kuake`。组件缺失或校验失败时请重新安装整套应用。分段下载和断点续传由 Rust 引擎处理。
+
+内置 CLI 采用 AGPL-3.0。安装包附带许可文本和可离线编译的对应源码，位置见[第三方组件](THIRD_PARTY.md#bundled-kuake-cli)。
 
 ## 从源码运行
 
